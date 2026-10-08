@@ -3826,7 +3826,24 @@
     if (csvRows.length > 0) renderCsvPreview();
   });
 
-  function parseCSVLine(line) {
+  // Picks the column delimiter from the first line: comma (default), tab or
+  // semicolon, whichever appears most outside quotes. Tab-delimited files are
+  // common (e.g. Excel's "文字檔(Tab字元分隔)" often gets renamed to .csv), and
+  // without this the whole row was read as a single column.
+  function detectCsvDelimiter(firstLine) {
+    const counts = { ',': 0, '\t': 0, ';': 0 };
+    let inQuotes = false;
+    for (const ch of firstLine) {
+      if (ch === '"') inQuotes = !inQuotes;
+      else if (!inQuotes && ch in counts) counts[ch]++;
+    }
+    if (counts['\t'] > 0 && counts['\t'] >= counts[',']) return '\t';
+    if (counts[';'] > counts[','] && counts[';'] > 0) return ';';
+    return ',';
+  }
+
+  function parseCSVLine(line, delim) {
+    delim = delim || ',';
     const result = [];
     let cur = '';
     let inQuotes = false;
@@ -3841,7 +3858,7 @@
         }
       } else if (ch === '"') {
         inQuotes = true;
-      } else if (ch === ',') {
+      } else if (ch === delim) {
         result.push(cur);
         cur = '';
       } else {
@@ -3873,7 +3890,8 @@
     const lines = text.split(/\r\n|\n|\r/).filter(l => l.trim() !== '');
     if (lines.length === 0) return [];
 
-    const header = parseCSVLine(lines[0]).map(h => h.toLowerCase());
+    const delim = detectCsvDelimiter(lines[0]);
+    const header = parseCSVLine(lines[0], delim).map(h => h.toLowerCase());
     const dateKeys = ['日期', 'date', '交易日期', '消費日期'];
     const noteKeys = ['說明', '描述', '備註', 'description', '商店', '摘要', '消費項目', 'note'];
     const amountKeys = ['金額', 'amount', '消費金額', 'ntd', '台幣'];
@@ -3904,7 +3922,7 @@
 
     const rows = [];
     for (let i = startRow; i < lines.length; i++) {
-      const cols = parseCSVLine(lines[i]);
+      const cols = parseCSVLine(lines[i], delim);
       const date = parseDateFlexible(cols[dateIdx] || '');
       const note = noteIdx >= 0 ? (cols[noteIdx] || '') : '';
       const amount = parseAmountFlexible(cols[amountIdx] || '');
@@ -4824,6 +4842,7 @@
 
   // Add a new entry to the TOP of this list every time a future update ships.
   const CHANGELOG = [
+    { date: '2026-10-08', version: 'v2.22', title: '修正:CSV 匯入支援 Tab 分隔檔', desc: '批次匯入原本只認逗號分隔，若檔案是 Tab 分隔(例如 Excel 另存「文字檔(Tab字元分隔)」後改成 .csv)，整列會被當成單一欄位，金額變成日期與金額數字串在一起的天文數字(如 $20,269,470)、說明變成整行文字、類別也無法對應。現在會依標題列自動判斷逗號、Tab 或分號分隔；逗號檔的行為完全不變。' },
     { date: '2026-09-20', version: 'v2.21', title: 'UI 全面改版:青綠品牌色、深色模式與四個子分頁', desc: '設計 token 集中定義(青綠品牌色、類別淡底色、卡片陰影)並支援深色模式，字體改 Figtree + Noto Sans TC(數字對齊)。記帳頁改為「記帳／比較／查詢／資產」四個子分頁:記帳頁保留快速記帳(大字金額、彩色類別格)、醒目的批次匯入按鈕、本月支出/結餘/淨資產三格總結(與上月同日比較)與最近記錄，預算警示帶各頁常駐(變動支出達 90% 轉珊瑚色)。比較頁:月份帶、變動預算環(僅計變動，超出部分珊瑚色)、與上月的類別對比雙長條、需要留意(異常類別/待結分帳/未繳帳單)。查詢頁:關鍵字搜尋、可多選 chip 篩選(月份/類別/有分帳/金額>1000/收入)、命中筆數與合計、排序、載入更多；分帳記錄顯示實際負擔並以刪節線標示原金額，編輯模式新增刪除鈕。資產頁併入記帳子分頁(底部維持五格)，趨勢圖移除，對帳濃縮為一行(門檻 10%)，歷史快照收合。新增「專案類別」(預設旅遊/孝親/醫療):不計入變動預算與每日累計線，損益表與跨月比較照常完整顯示；旅遊、孝親成為內建類別；單筆記錄可另外標記為專案或非專案(優先於類別，查詢頁有「專案」chip)。設定頁使用說明精簡為「每月三件事」與 5 則常見問題。' },
     { date: '2026-09-19', version: 'v2.20', title: '新增「資產」頁:淨資產快照與對帳驗證', desc: '新增獨立「資產」頁籤。每月手動記一次各帳戶餘額(帳戶清單建一次記住，之後只需更新數字)，投資市值/分帳應收淨額/未繳帳單自動帶入(可覆寫)，算出淨資產。從第二筆快照起自動對帳:比較「淨資產實際變動」與「記帳算出的帳面結餘」，差距在 5% 內顯示✅記帳完整，超出則提示可能有漏記的支出或收入，並列出常見原因(忘記更新持股現價、現金消費未記帳等)。持股超過 7 天未更新會提醒先更新再建快照。新增淨資產趨勢折線圖與可展開明細的歷史快照列表。快照與帳戶清單納入備份，以 id/名稱去重。' },
     { date: '2026-08-09', version: 'v2.19', title: '損益表頁新增五大類別月度趨勢', desc: '損益表頁新增折線圖，取最近有支出紀錄的月份(最多 6 個月)，畫出金額最高的前 5 大支出類別逐月變化，一眼看出哪個月餐飲/娛樂特別高。曲線平滑化、加上 Y 軸金額格線刻度，每條線尾端直接標示最新金額(數值相近時自動錯開避免重疊)，下方圖例同步列出顏色與金額。資料不足 2 個月時顯示提示文字，不畫空圖。' },
