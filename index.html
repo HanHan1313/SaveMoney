@@ -1571,6 +1571,52 @@
     margin-left: auto; border: 1px solid var(--line); background: var(--card); color: var(--ink);
     border-radius: 10px; padding: 6px 8px; font: inherit; font-size: 13.5px;
   }
+  /* 月結提醒 (v2.24) */
+  .backup-banner.brand { background: var(--brand-wash); border-color: var(--brand); }
+  .backup-banner.brand .backup-banner-text { color: var(--brand-ink); }
+  .mc-sub { display: block; font-size: 12px; font-weight: 500; margin-top: 2px; }
+  .mc-setup-row select, .mc-set-select {
+    width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--card-bg); color: var(--text); font: inherit; font-size: 14px;
+  }
+  #monthCloseGoBtn, #monthCloseSetupBtn { background: var(--brand); color: var(--on-brand); }
+  #monthCloseLaterBtn, #monthCloseSetupLaterBtn { background: var(--card); color: var(--brand-ink); border: 1px solid var(--brand); }
+  .mc-toggle-right { display: flex; align-items: center; min-width: 0; }
+  .mc-summary { font-size: 12px; font-weight: 600; color: var(--sub-text); }
+  .mc-summary.warn { color: var(--expense); }
+  .mc-summary.ok { color: var(--income); }
+  .mc-month { border-top: 1px solid var(--line); }
+  .mc-month:first-child { border-top: 0; }
+  .mc-head {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: none; border: 0; padding: 12px 0; font: inherit; font-size: 14.5px; font-weight: 600;
+    color: var(--text); cursor: pointer; text-align: left;
+  }
+  .mc-prog { font-size: 13px; font-weight: 600; color: var(--sub-text); flex-shrink: 0; }
+  .mc-prog.done { color: var(--income); }
+  .mc-items { display: none; padding: 0 0 10px; }
+  .mc-month.open .mc-items { display: block; }
+  .mc-item { display: flex; align-items: center; gap: 10px; padding: 9px 2px; font-size: 14px; cursor: pointer; }
+  .mc-item input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--brand); }
+  .mc-item .mc-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .mc-item small { font-size: 11px; color: var(--sub-text); flex-shrink: 0; }
+  .mc-item-row .bi-name { flex: 1; }
+  .mc-settings { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 6px; }
+  .toast.show.has-action { pointer-events: auto; }
+  .toast-action {
+    margin-left: 12px; background: none; border: 0; color: #8FE3E8; font: inherit; font-weight: 700;
+    text-decoration: underline; padding: 4px 2px; cursor: pointer;
+  }
+  /* 手記標記與匯出 (v2.24) */
+  .rmeta b.rt { display: flex; align-items: center; gap: 6px; }
+  .rmeta b.rt .rt-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: inherit; color: inherit; }
+  .rmeta b.rt .mtag, .mtag {
+    flex-shrink: 0; font-size: 10px; font-weight: 600; line-height: 1.5; padding: 0 6px; border-radius: 999px;
+    background: var(--brand-wash); color: var(--brand-ink);
+  }
+  .hit-actions { margin-left: auto; display: flex; align-items: baseline; gap: 16px; flex-shrink: 0; }
+  .hit-actions .sortbtn { margin-left: 0; }
+  .sortbtn:disabled { opacity: .4; cursor: default; }
   /* 對帳訊息 (v2.23) */
   .rcmsg-row { margin-bottom: 10px; }
   .rcmsg-btn {
@@ -1690,6 +1736,10 @@
               <option value="no">非專案</option>
             </select>
           </div>
+          <label class="splitrow" id="manualEditRow" style="display:none;">
+            <input type="checkbox" id="manualEdit">
+            <span>手記(自己手動記的,月結比對用)</span>
+          </label>
         </div>
 
         <p class="hint">點類別即記錄這一筆</p>
@@ -1727,6 +1777,23 @@
 
       <div class="backup-banner" id="billsReminderBanner" style="display:none;">
         <div class="backup-banner-text" id="billsReminderText"></div>
+      </div>
+
+      <div class="backup-banner brand" id="monthCloseSetupBanner" style="display:none;">
+        <div class="backup-banner-text">要從哪個月份開始追蹤月結?</div>
+        <div class="mc-setup-row"><select id="monthCloseStartSelect" aria-label="開始追蹤的月份"></select></div>
+        <div class="backup-banner-actions">
+          <button type="button" id="monthCloseSetupBtn">開始</button>
+          <button type="button" id="monthCloseSetupLaterBtn">之後再說</button>
+        </div>
+      </div>
+
+      <div class="backup-banner brand" id="monthCloseBanner" style="display:none;">
+        <div class="backup-banner-text" id="monthCloseText"></div>
+        <div class="backup-banner-actions">
+          <button type="button" id="monthCloseGoBtn">去勾選</button>
+          <button type="button" id="monthCloseLaterBtn">稍後</button>
+        </div>
       </div>
 
       <div class="backup-banner" id="backupBanner" style="display:none;">
@@ -1805,7 +1872,10 @@
       <div class="chips" id="qChips"></div>
       <div class="hitline">
         <b id="qCount">0 筆</b><span id="qSum"></span>
-        <button type="button" class="sortbtn" id="qSort">日期 ▾</button>
+        <span class="hit-actions">
+          <button type="button" class="sortbtn" id="qExport">匯出</button>
+          <button type="button" class="sortbtn" id="qSort">日期 ▾</button>
+        </span>
       </div>
       <div class="card">
         <ul class="recs" id="qList"></ul>
@@ -1964,7 +2034,7 @@
       <h2 class="hd">每月三件事</h2>
       <ol class="steps">
         <li><b>平日</b>:現金消費隨手記——輸入金額、點類別,點下就記好,不用按儲存。信用卡消費不用手記。</li>
-        <li><b>月底</b>:匯入信用卡 CSV 並批次分類、分帳;帳單頁填卡費、繳費打勾;分帳總覽結清收到的還款。</li>
+        <li><b>月底</b>:匯入信用卡 CSV 並批次分類、分帳;帳單頁填卡費、繳費打勾;分帳總覽結清收到的還款。做完一個來源就到設定頁的月結清單打勾,全部勾完才算結完這個月。</li>
         <li><b>結算</b>:更新持股現價,到「記帳 › 資產」建立本月快照,看對帳是否 ✓;最後「匯出並分享備份檔」存一份。</li>
       </ol>
     </div>
@@ -2000,6 +2070,11 @@
         <div id="categoryRulesList"></div>
         <button type="button" class="submit-btn btn-danger" id="clearCategoryRulesBtn" style="margin-top:12px;">🗑️ 清除所有分類規則</button>
       </div>
+    </div>
+
+    <div class="card" id="monthCloseCard">
+      <button type="button" class="accordion-toggle" data-target="monthCloseBody" id="monthCloseToggle"><span>📅 月結清單</span><span class="mc-toggle-right"><span class="mc-summary" id="mcSummary"></span><span class="accordion-arrow">▾</span></span></button>
+      <div class="accordion-body" id="monthCloseBody"></div>
     </div>
 
     <div class="card">
@@ -2049,6 +2124,11 @@
   const BUDGET_KEY = 'expenseTrackerBudget';
   const NETWORTH_KEY = 'expenseTrackerNetWorthSnapshots';
   const ACCOUNT_LIST_KEY = 'expenseTrackerAccountList';
+  const MONTH_CLOSE_KEY = 'expenseTrackerMonthClose';
+  const MONTH_CLOSE_DISMISSED_KEY = 'expenseTrackerMonthCloseDismissedDate';
+  const MONTH_CLOSE_ASK_KEY = 'expenseTrackerMonthCloseAskDate';
+  const MC_YM_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+  const MC_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
   const DEFAULT_CATEGORIES = {
     expense: [
@@ -2096,6 +2176,8 @@
   let budget = loadJSON(BUDGET_KEY, null);
   let netWorthSnapshots = loadJSON(NETWORTH_KEY, []);
   let accountList = loadJSON(ACCOUNT_LIST_KEY, []);
+  // 月結清單(v2.24):null = 尚未設定(走首次進入流程)
+  let monthClose = normalizeMonthClose(loadJSON(MONTH_CLOSE_KEY, null));
   let currentType = 'expense';
   let currentCategory = null;
   let splitDirection = 'receivable';
@@ -2565,10 +2647,32 @@
   let toastTimer = null;
   function showToast(message) {
     const t = el('toast');
+    t.classList.remove('has-action');
     t.textContent = message;
     t.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+  // Toast with one action button (e.g. 復原 / 去勾選); stays longer so it can be tapped.
+  function showActionToast(message, actionLabel, onAction, duration) {
+    const t = el('toast');
+    t.textContent = '';
+    const s = document.createElement('span');
+    s.textContent = message;
+    t.appendChild(s);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'toast-action';
+    b.textContent = actionLabel;
+    b.addEventListener('click', () => {
+      t.classList.remove('show', 'has-action');
+      if (toastTimer) clearTimeout(toastTimer);
+      onAction();
+    });
+    t.appendChild(b);
+    t.classList.add('show', 'has-action');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), duration || 6000);
   }
 
   // ---------- Date quick buttons ----------
@@ -2617,6 +2721,8 @@
     el('projectToggleRow').style.display = 'none';
     el('projectModeRow').style.display = 'flex';
     el('projectMode').value = record.project === true ? 'yes' : (record.project === false ? 'no' : 'auto');
+    el('manualEditRow').style.display = 'flex';
+    el('manualEdit').checked = record.manual === true;
 
     currentCategory = record.category;
     renderCategoryGrid();
@@ -2636,6 +2742,8 @@
     el('projectToggle').checked = false;
     el('projectModeRow').style.display = 'none';
     el('projectMode').value = 'auto';
+    el('manualEditRow').style.display = 'none';
+    el('manualEdit').checked = false;
     el('amount').value = '';
     el('note').value = '';
     el('date').value = todayStr();
@@ -2764,11 +2872,14 @@
       } else {
         delete existing.project;
       }
+      // 手記標記:編輯時只有使用者自己改核取方塊才會變動
+      if (el('manualEdit').checked) existing.manual = true; else delete existing.manual;
       if (originalCategory !== draft.category) {
         learnCategoryRule(draft.type, draft.note, draft.category);
       }
     } else {
       draft.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      draft.manual = true; // 快速記帳新增 = 手記(匯入與帳單同步的記錄不會有這個旗標)
       records.push(draft);
     }
     saveRecords();
@@ -3089,9 +3200,12 @@
     const isProj = !isInc && classify && classify(r) === 'project';
     const orig = r.split && r.split.totalAmount && Math.abs(r.split.totalAmount - r.amount) >= 0.5
       ? `<span>${fmtNum(r.split.totalAmount)}</span>` : '';
+    const titleHtml = r.manual === true
+      ? `<b class="rt"><span class="rt-t">${escapeHtml(title)}</span><span class="mtag">手記</span></b>`
+      : `<b>${escapeHtml(title)}</b>`;
     li.innerHTML = `
       <span class="tag" style="background:var(--c-${k}-bg)">${categoryIcon(r.type, r.category)}</span>
-      <span class="rmeta"><b>${escapeHtml(title)}</b><span>${shortDate(r.date)} · ${escapeHtml(r.category)}${isProj ? ' · <span class="pj">專案</span>' : ''}${sl ? ` · <span class="sp">${escapeHtml(sl)}</span>` : ''}</span></span>
+      <span class="rmeta">${titleHtml}<span>${shortDate(r.date)} · ${escapeHtml(r.category)}${isProj ? ' · <span class="pj">專案</span>' : ''}${sl ? ` · <span class="sp">${escapeHtml(sl)}</span>` : ''}</span></span>
       <span class="rval"><b class="${isInc ? 'inc' : ''}">${isInc ? '+' : ''}${fmtNum(r.amount)}</b>${orig}</span>`;
     li.addEventListener('click', () => { showLedgerTab('lt-entry'); enterEditMode(r); });
     return li;
@@ -3168,7 +3282,7 @@
   }
 
   // ---------- 查詢 ----------
-  const qState = { search: '', months: null, cats: new Set(), splitOnly: false, projectOnly: false, minAmount: false, incomeOnly: false, sort: 'dateDesc', visible: 10 };
+  const qState = { search: '', months: null, cats: new Set(), splitOnly: false, projectOnly: false, manualOnly: false, minAmount: false, incomeOnly: false, sort: 'dateDesc', visible: 10 };
   const Q_SORTS = [['dateDesc', '日期 ▾'], ['dateAsc', '日期 ▴'], ['amountDesc', '金額 ▾'], ['amountAsc', '金額 ▴']];
 
   function queryFilter() {
@@ -3179,12 +3293,68 @@
       if (qState.cats.size && !qState.cats.has(r.category)) return false;
       if (qState.splitOnly && !r.split) return false;
       if (qState.projectOnly && !(r.type === 'expense' && classify(r) === 'project')) return false;
+      if (qState.manualOnly && !r.manual) return false;
       if (qState.minAmount && !(r.amount > 1000)) return false;
       if (qState.incomeOnly && r.type !== 'income') return false;
       if (term && !((r.note || '') + ' ' + r.category).toLowerCase().includes(term)) return false;
       return true;
     });
   }
+
+  const Q_SORT_FNS = {
+    dateDesc: (a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id),
+    dateAsc: (a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id),
+    amountDesc: (a, b) => b.amount - a.amount,
+    amountAsc: (a, b) => a.amount - b.amount
+  };
+  // All rows matching the current filters, in the current sort order (not limited by 載入更多).
+  function queryRows() {
+    if (!qState.months) qState.months = new Set([todayStr().slice(0, 7)]);
+    return queryFilter().sort(Q_SORT_FNS[qState.sort]);
+  }
+
+  // ---- 匯出目前查詢結果(CSV,格式同匯入:交易日期,消費說明,金額,類別) ----
+  function csvEscapeCell(v) {
+    const s = String(v);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function buildQueryCsv(rows) {
+    const lines = ['交易日期,消費說明,金額,類別'];
+    rows.forEach(r => {
+      const base = r.note ? r.note : r.category;
+      const desc = r.type === 'income' ? `[收入]${base}` : base;
+      const amt = Number(r.amount) || 0;
+      const amtText = Number.isInteger(amt) ? String(amt) : amt.toFixed(2);
+      lines.push([r.date, desc, amtText, r.category].map(csvEscapeCell).join(','));
+    });
+    return '﻿' + lines.join('\r\n') + '\r\n';
+  }
+  async function exportQueryCsv() {
+    const rows = queryRows();
+    if (rows.length === 0) return;
+    const filename = `查詢結果_${todayStr().replace(/-/g, '')}.csv`;
+    const file = new File([buildQueryCsv(rows)], filename, { type: 'text/csv' });
+    let shared = false;
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: '查詢結果' });
+        shared = true;
+      } catch (e) {
+        // user cancelled or share failed, fall through to direct download (same as backup export)
+      }
+    }
+    if (!shared) {
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+  }
+  el('qExport').addEventListener('click', exportQueryCsv);
 
   function renderQueryView() {
     if (!qState.months) qState.months = new Set([todayStr().slice(0, 7)]);
@@ -3202,17 +3372,12 @@
       cats.map(c => chip(escapeHtml(c), qState.cats.has(c), `data-c="${escapeHtml(c)}"`)).join('') +
       chip('🤝 有分帳', qState.splitOnly, 'data-f="split"', 'split') +
       chip('專案', qState.projectOnly, 'data-f="project"') +
+      chip('✍️ 手記', qState.manualOnly, 'data-f="manual"') +
       chip('金額 &gt; 1000', qState.minAmount, 'data-f="min"') +
       chip('收入', qState.incomeOnly, 'data-f="income"');
     chipsEl.scrollLeft = sx;
 
-    const sortFns = {
-      dateDesc: (a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id),
-      dateAsc: (a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id),
-      amountDesc: (a, b) => b.amount - a.amount,
-      amountAsc: (a, b) => a.amount - b.amount
-    };
-    const rows = queryFilter().sort(sortFns[qState.sort]);
+    const rows = queryRows();
 
     const expSum = rows.filter(r => r.type === 'expense').reduce((s, r) => s + r.amount, 0);
     const incSum = rows.filter(r => r.type === 'income').reduce((s, r) => s + r.amount, 0);
@@ -3220,6 +3385,7 @@
     el('qSum').textContent = incSum > 0 && expSum > 0 ? `支出 ${fmtNum(expSum)} · 收入 ${fmtNum(incSum)}`
       : incSum > 0 ? `合計 ${fmtNum(incSum)}` : `合計 ${fmtNum(expSum)}`;
     el('qSort').textContent = Q_SORTS.find(s => s[0] === qState.sort)[1];
+    el('qExport').disabled = rows.length === 0;
 
     const list = el('qList');
     list.innerHTML = '';
@@ -3246,6 +3412,7 @@
     else if (b.dataset.c) toggle(qState.cats, b.dataset.c);
     else if (b.dataset.f === 'split') qState.splitOnly = !qState.splitOnly;
     else if (b.dataset.f === 'project') qState.projectOnly = !qState.projectOnly;
+    else if (b.dataset.f === 'manual') qState.manualOnly = !qState.manualOnly;
     else if (b.dataset.f === 'min') qState.minAmount = !qState.minAmount;
     else if (b.dataset.f === 'income') qState.incomeOnly = !qState.incomeOnly;
     qState.visible = 10;
@@ -4809,6 +4976,10 @@
       (skippedNoCategory > 0 ? `，${skippedNoCategory} 筆因沒有類別未匯入` : '');
     el('csvPreview').innerHTML = `<div class="empty-note">已成功匯入 ${count} 筆紀錄${skipMsg}</div>`;
     renderLedger();
+    // 有到期未結的月份時,提醒匯入後回去勾月結清單
+    if (count > 0 && monthClose && mcPending().length > 0) {
+      showActionToast(`已匯入 ${count} 筆。月結完成後記得勾選並匯出備份`, '去勾選', () => mcGoToChecklist(mcPending()[0]));
+    }
   }
 
   // ================= REPORT (Monthly P&L) =================
@@ -5257,6 +5428,7 @@
 
   // Add a new entry to the TOP of this list every time a future update ships.
   const CHANGELOG = [
+    { date: '2026-12-04', version: 'v2.24', title: '月結提醒與手記標記', desc: '月結提醒:設定頁新增「月結清單」(台新、玉山、載具、中信、持股、備份，可自訂)，每月 10 日起上個月沒結完會在記帳頁提醒，15 日後轉為逾期，不可跳月。快速記帳新增的記錄自動標記「手記」，查詢頁可篩選，並可將目前查詢結果匯出成 CSV。備份格式升為 v5。' },
     { date: '2026-12-04', version: 'v2.23', title: '匯入未分類防呆與分帳對帳訊息', desc: '匯入預覽:沒有類別的列顯示為未分類，確認前必須選擇或明確記為其他，可一鍵建立 CSV 裡網站沒有的類別。分帳總覽:成員卡片新增「對帳訊息」，一鍵複製或分享待結明細。' },
     { date: '2026-10-08', version: 'v2.22', title: '修正:CSV 匯入支援 Tab 分隔檔', desc: '批次匯入原本只認逗號分隔，若檔案是 Tab 分隔(例如 Excel 另存「文字檔(Tab字元分隔)」後改成 .csv)，整列會被當成單一欄位，金額變成日期與金額數字串在一起的天文數字(如 $20,269,470)、說明變成整行文字、類別也無法對應。現在會依標題列自動判斷逗號、Tab 或分號分隔；逗號檔的行為完全不變。' },
     { date: '2026-09-20', version: 'v2.21', title: 'UI 全面改版:青綠品牌色、深色模式與四個子分頁', desc: '設計 token 集中定義(青綠品牌色、類別淡底色、卡片陰影)並支援深色模式，字體改 Figtree + Noto Sans TC(數字對齊)。記帳頁改為「記帳／比較／查詢／資產」四個子分頁:記帳頁保留快速記帳(大字金額、彩色類別格)、醒目的批次匯入按鈕、本月支出/結餘/淨資產三格總結(與上月同日比較)與最近記錄，預算警示帶各頁常駐(變動支出達 90% 轉珊瑚色)。比較頁:月份帶、變動預算環(僅計變動，超出部分珊瑚色)、與上月的類別對比雙長條、需要留意(異常類別/待結分帳/未繳帳單)。查詢頁:關鍵字搜尋、可多選 chip 篩選(月份/類別/有分帳/金額>1000/收入)、命中筆數與合計、排序、載入更多；分帳記錄顯示實際負擔並以刪節線標示原金額，編輯模式新增刪除鈕。資產頁併入記帳子分頁(底部維持五格)，趨勢圖移除，對帳濃縮為一行(門檻 10%)，歷史快照收合。新增「專案類別」(預設旅遊/孝親/醫療):不計入變動預算與每日累計線，損益表與跨月比較照常完整顯示；旅遊、孝親成為內建類別；單筆記錄可另外標記為專案或非專案(優先於類別，查詢頁有「專案」chip)。設定頁使用說明精簡為「每月三件事」與 5 則常見問題。' },
@@ -5352,7 +5524,7 @@
     `;
   }
 
-  const BACKUP_VERSION = 4;
+  const BACKUP_VERSION = 5;
 
   function buildBackup() {
     return {
@@ -5371,38 +5543,51 @@
       categoryRules,
       budget: Object.assign({}, budget, { fixedBudget: budgetFixedTotal() }),
       netWorthSnapshots,
-      accountList
+      accountList,
+      monthClose
     };
   }
 
   async function doExportBackup() {
-    const json = JSON.stringify(buildBackup(), null, 2);
-    const filename = `簡約記帳備份_${todayStr()}.json`;
-    const file = new File([json], filename, { type: 'application/json' });
-    let shared = false;
+    // 先自動勾「備份」再產生檔案,這樣匯出的備份檔本身就帶著這個勾選。
+    const tick = mcAutoTickBackup();
+    try {
+      const json = JSON.stringify(buildBackup(), null, 2);
+      const filename = `簡約記帳備份_${todayStr()}.json`;
+      const file = new File([json], filename, { type: 'application/json' });
+      let shared = false;
 
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: '記帳備份' });
-        shared = true;
-      } catch (e) {
-        // user cancelled or share failed, fall through to direct download
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: '記帳備份' });
+          shared = true;
+        } catch (e) {
+          // user cancelled or share failed, fall through to direct download
+        }
       }
-    }
 
-    if (!shared) {
-      const url = URL.createObjectURL(file);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      if (!shared) {
+        const url = URL.createObjectURL(file);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+    } catch (err) {
+      if (tick) mcUndoTick(tick, true);
+      throw err;
     }
 
     localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()));
     checkBackupReminder();
+    if (tick) {
+      renderMonthClose();
+      checkMonthClose();
+      showActionToast(`已完成 ${tick.ym} 月結`, '復原', () => mcUndoTick(tick, false));
+    }
   }
 
   el('exportBtn').addEventListener('click', doExportBackup);
@@ -5625,6 +5810,9 @@
       }
     }
 
+    // 月結清單(v5):舊版備份沒有這個欄位時維持本機現有值,不報錯
+    if (data.monthClose && typeof data.monthClose === 'object') mcMerge(data.monthClose);
+
     saveRecords();
     saveCustomCategories();
     saveInvestments();
@@ -5636,6 +5824,7 @@
     saveCategoryRules();
     saveNetWorthSnapshots();
     saveAccountList();
+    saveMonthClose();
     try {
       saveScreenshots();
     } catch (err) {
@@ -5660,6 +5849,8 @@
     renderNetWorthPage();
     checkBillsReminder();
     checkBackupReminder();
+    renderMonthClose();
+    checkMonthClose();
   }
 
   el('clearAllBtn').addEventListener('click', () => {
@@ -5679,6 +5870,7 @@
     budget = defaultBudget();
     netWorthSnapshots = [];
     accountList = [];
+    monthClose = null;
     saveRecords();
     saveCustomCategories();
     saveInvestments();
@@ -5692,6 +5884,9 @@
     save(BUDGET_KEY, budget);
     saveNetWorthSnapshots();
     saveAccountList();
+    saveMonthClose();
+    localStorage.removeItem(MONTH_CLOSE_DISMISSED_KEY);
+    localStorage.removeItem(MONTH_CLOSE_ASK_KEY);
 
     renderCategoryGrid();
     renderLedger();
@@ -5701,6 +5896,368 @@
     renderNetWorthPage();
     checkBillsReminder();
     renderCategoryRulesList();
+    renderMonthClose();
+    checkMonthClose();
+  });
+
+  // ================= MONTH CLOSE (v2.24 月結提醒) =================
+  // 每月一張固定的勾選清單;每月 10 日起提醒上個月,15 日後轉逾期,只提醒最早未結的月份。
+  // 純手動勾選,系統不猜來源是否已處理(唯一例外:匯出備份後自動勾「備份」,可復原)。
+  const MC_DEFAULT_ITEMS = [
+    { id: 'tx', name: '台新卡' }, { id: 'esun', name: '玉山卡' }, { id: 'inv', name: '載具' },
+    { id: 'ctbc', name: '中信帳戶' }, { id: 'hold', name: '持股' }, { id: 'bak', name: '備份' }
+  ];
+  const mcOpenMonths = new Set();
+
+  function normalizeMonthClose(raw) {
+    if (!raw || typeof raw !== 'object' || !MC_YM_RE.test(raw.startMonth || '')) return null;
+    const items = [];
+    const seen = new Set();
+    (Array.isArray(raw.items) ? raw.items : []).forEach(it => {
+      if (it && typeof it.id === 'string' && it.id && !seen.has(it.id)) {
+        seen.add(it.id);
+        items.push({ id: it.id, name: String(it.name == null ? '' : it.name) });
+      }
+    });
+    const months = {};
+    if (raw.months && typeof raw.months === 'object') {
+      Object.keys(raw.months).forEach(ym => {
+        if (!MC_YM_RE.test(ym)) return;
+        const src = raw.months[ym] || {};
+        const done = {};
+        if (src.done && typeof src.done === 'object') {
+          Object.keys(src.done).forEach(id => { if (MC_DATE_RE.test(src.done[id] || '')) done[id] = src.done[id]; });
+        }
+        months[ym] = { done, closedAt: MC_DATE_RE.test(src.closedAt || '') ? src.closedAt : null };
+      });
+    }
+    return { startMonth: raw.startMonth, items, months };
+  }
+
+  function saveMonthClose() {
+    if (monthClose) save(MONTH_CLOSE_KEY, monthClose);
+    else localStorage.removeItem(MONTH_CLOSE_KEY);
+  }
+
+  function mcAddMonths(ym, n) {
+    const [y, m] = ym.split('-').map(Number);
+    const d = new Date(y, m - 1 + n, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+  function mcPrevMonth() { return mcAddMonths(todayStr().slice(0, 7), -1); }
+  function mcEntry(ym, create) {
+    if (monthClose.months[ym]) return monthClose.months[ym];
+    if (!create) return null;
+    monthClose.months[ym] = { done: {}, closedAt: null };
+    return monthClose.months[ym];
+  }
+  function mcDoneCount(ym) {
+    const e = monthClose.months[ym];
+    return e ? monthClose.items.filter(it => e.done[it.id]).length : 0;
+  }
+  function mcIsClosed(ym) {
+    const e = monthClose.months[ym];
+    return !!(e && e.closedAt);
+  }
+  // closedAt = 最後一個勾打下的日期;只要有任何項目沒勾就回到 null
+  function mcRecompute(ym) {
+    const e = monthClose.months[ym];
+    if (!e) return;
+    const its = monthClose.items;
+    if (its.length > 0 && its.every(it => e.done[it.id])) {
+      e.closedAt = its.map(it => e.done[it.id]).sort().pop();
+    } else {
+      e.closedAt = null;
+    }
+  }
+  // startMonth 到上個月,新到舊(本月不列)
+  function mcListMonths() {
+    if (!monthClose) return [];
+    const last = mcPrevMonth();
+    const out = [];
+    for (let m = monthClose.startMonth, i = 0; m <= last && i < 600; m = mcAddMonths(m, 1), i++) out.push(m);
+    return out.reverse();
+  }
+  function mcIsDue(ym, today) { return today >= mcAddMonths(ym, 1) + '-10'; }
+  function mcIsOverdue(ym, today) { return today > mcAddMonths(ym, 1) + '-15'; }
+  // 已到期且未結的月份,最早的在前
+  function mcPending() {
+    if (!monthClose) return [];
+    const today = todayStr();
+    return mcListMonths().filter(m => !mcIsClosed(m) && mcIsDue(m, today)).reverse();
+  }
+
+  function mcMonthOptions(selected) {
+    const cur = todayStr().slice(0, 7);
+    const earliest = monthClose && monthClose.startMonth < mcAddMonths(cur, -23) ? monthClose.startMonth : mcAddMonths(cur, -23);
+    const opts = [];
+    for (let m = earliest; m <= cur; m = mcAddMonths(m, 1)) opts.push(m);
+    return opts.reverse().map(m => `<option value="${m}"${m === selected ? ' selected' : ''}>${m}</option>`).join('');
+  }
+
+  function startMonthClose(startMonth) {
+    monthClose = { startMonth, items: MC_DEFAULT_ITEMS.map(it => Object.assign({}, it)), months: {} };
+    saveMonthClose();
+    localStorage.removeItem(MONTH_CLOSE_ASK_KEY);
+    renderMonthClose();
+    checkMonthClose();
+    showToast(`已開始追蹤 ${startMonth} 起的月結`);
+  }
+
+  // ---- 記帳頁橫幅 ----
+  function checkMonthClose() {
+    const setup = el('monthCloseSetupBanner');
+    const banner = el('monthCloseBanner');
+    const today = todayStr();
+
+    if (!monthClose) {
+      banner.style.display = 'none';
+      if (localStorage.getItem(MONTH_CLOSE_ASK_KEY) === today) {
+        setup.style.display = 'none';
+        return;
+      }
+      const sel = el('monthCloseStartSelect');
+      if (!sel.options.length) {
+        const prev = mcPrevMonth();
+        const opts = [];
+        for (let i = 0; i < 12; i++) opts.push(mcAddMonths(prev, -i));
+        sel.innerHTML = opts.map(m => `<option value="${m}">${m}</option>`).join('');
+        sel.value = prev;
+      }
+      setup.style.display = 'flex';
+      return;
+    }
+
+    setup.style.display = 'none';
+    const pending = mcPending();
+    if (pending.length === 0 || localStorage.getItem(MONTH_CLOSE_DISMISSED_KEY) === today) {
+      banner.style.display = 'none';
+      return;
+    }
+    const m = pending[0];
+    const overdue = mcIsOverdue(m, today);
+    el('monthCloseText').innerHTML =
+      `${m} 月結${overdue ? '已逾期' : '還沒完成'}(${mcDoneCount(m)}/${monthClose.items.length} 項)` +
+      (pending.length > 1 ? `<span class="mc-sub">另有 ${pending.length - 1} 個月未結</span>` : '');
+    banner.classList.toggle('danger', overdue);
+    banner.classList.toggle('brand', !overdue);
+    banner.style.display = 'flex';
+  }
+
+  el('monthCloseSetupBtn').addEventListener('click', () => {
+    const v = el('monthCloseStartSelect').value;
+    if (MC_YM_RE.test(v)) startMonthClose(v);
+  });
+  el('monthCloseSetupLaterBtn').addEventListener('click', () => {
+    localStorage.setItem(MONTH_CLOSE_ASK_KEY, todayStr());
+    el('monthCloseSetupBanner').style.display = 'none';
+  });
+  el('monthCloseLaterBtn').addEventListener('click', () => {
+    localStorage.setItem(MONTH_CLOSE_DISMISSED_KEY, todayStr());
+    el('monthCloseBanner').style.display = 'none';
+  });
+  el('monthCloseGoBtn').addEventListener('click', () => mcGoToChecklist(mcPending()[0]));
+
+  function mcGoToChecklist(ym) {
+    document.querySelector('.nav-btn[data-page="settings"]').click();
+    if (ym) mcOpenMonths.add(ym);
+    renderMonthClose();
+    const body = el('monthCloseBody');
+    if (!body.classList.contains('open')) el('monthCloseToggle').click();
+    el('monthCloseCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ---- 設定頁「月結清單」 ----
+  function renderMonthClose() {
+    const body = el('monthCloseBody');
+    const sum = el('mcSummary');
+    if (!body || !sum) return;
+
+    if (!monthClose) {
+      sum.textContent = '尚未設定';
+      sum.className = 'mc-summary';
+      const prev = mcPrevMonth();
+      const opts = [];
+      for (let i = 0; i < 12; i++) opts.push(mcAddMonths(prev, -i));
+      body.innerHTML = `
+        <div class="settings-desc">每月要處理的來源(信用卡、載具、中信、持股、備份)做完就打勾,一眼看出這個月結完了沒。要從哪個月份開始追蹤?</div>
+        <div class="mc-setup-row"><select id="mcBodyStartSelect" aria-label="開始追蹤的月份">${opts.map(m => `<option value="${m}">${m}</option>`).join('')}</select></div>
+        <button type="button" class="submit-btn" id="mcBodyStartBtn" style="margin-top:10px;">開始追蹤</button>`;
+      return;
+    }
+
+    const months = mcListMonths();
+    const unclosed = months.filter(m => !mcIsClosed(m)).length;
+    sum.textContent = unclosed > 0 ? `${unclosed} 個月未結` : '全部完成 ✓';
+    sum.className = 'mc-summary ' + (unclosed > 0 ? 'warn' : 'ok');
+
+    const total = monthClose.items.length;
+    const monthsHtml = months.length === 0
+      ? '<div class="empty-note">還沒有需要月結的月份(本月結束後才會出現)</div>'
+      : months.map(ym => {
+          const e = monthClose.months[ym];
+          const closed = mcIsClosed(ym);
+          const itemsHtml = monthClose.items.map(it => {
+            const d = e && e.done[it.id];
+            return `<label class="mc-item">
+              <input type="checkbox" data-m="${ym}" data-id="${escapeHtml(it.id)}"${d ? ' checked' : ''}>
+              <span class="mc-name">${escapeHtml(it.name || '(未命名)')}</span>
+              ${d ? `<small>${d.slice(5).replace('-', '/')}</small>` : ''}
+            </label>`;
+          }).join('');
+          return `<div class="mc-month${mcOpenMonths.has(ym) ? ' open' : ''}">
+            <button type="button" class="mc-head" data-m="${ym}" aria-expanded="${mcOpenMonths.has(ym)}">
+              <span>${ym}</span>
+              <span class="mc-prog${closed ? ' done' : ''}">${closed ? '✓ 已月結' : `${mcDoneCount(ym)}/${total}`}</span>
+            </button>
+            <div class="mc-items">${itemsHtml}</div>
+          </div>`;
+        }).join('');
+
+    const itemRows = monthClose.items.map(it => `
+      <div class="budget-item-row mc-item-row">
+        <input type="text" class="bi-name" data-id="${escapeHtml(it.id)}" value="${escapeHtml(it.name)}" placeholder="項目名稱">
+        <button type="button" class="bi-del" data-id="${escapeHtml(it.id)}" aria-label="刪除項目">✕</button>
+      </div>`).join('');
+
+    body.innerHTML = `
+      <div>${monthsHtml}</div>
+      <div class="mc-settings">
+        <div class="budget-section-label">設定</div>
+        <div class="settings-desc" style="margin-bottom:6px;">從哪個月份開始追蹤(更早的月份不提醒、不列出)</div>
+        <select class="mc-set-select" id="mcStartSelect" aria-label="開始追蹤的月份">${mcMonthOptions(monthClose.startMonth)}</select>
+        <div class="budget-section-label">清單項目</div>
+        <div id="mcItemRows">${itemRows}</div>
+        <button type="button" class="submit-btn btn-outline" id="mcAddItemBtn" style="margin-top:4px;">+ 新增項目</button>
+      </div>`;
+  }
+
+  (function bindMonthCloseBody() {
+    const body = el('monthCloseBody');
+    body.addEventListener('click', (e) => {
+      const head = e.target.closest('.mc-head');
+      if (head) {
+        const ym = head.dataset.m;
+        const open = !mcOpenMonths.has(ym);
+        if (open) mcOpenMonths.add(ym); else mcOpenMonths.delete(ym);
+        head.parentElement.classList.toggle('open', open);
+        head.setAttribute('aria-expanded', String(open));
+        return;
+      }
+      if (e.target.closest('#mcBodyStartBtn')) {
+        const v = el('mcBodyStartSelect').value;
+        if (MC_YM_RE.test(v)) startMonthClose(v);
+        return;
+      }
+      const del = e.target.closest('.bi-del');
+      if (del && monthClose) {
+        const it = monthClose.items.find(x => x.id === del.dataset.id);
+        if (!it) return;
+        if (!confirm(`要移除項目「${it.name || '(未命名)'}」嗎?各月份已勾選的這一項紀錄會一併清除。`)) return;
+        monthClose.items = monthClose.items.filter(x => x.id !== it.id);
+        Object.keys(monthClose.months).forEach(ym => {
+          delete monthClose.months[ym].done[it.id];
+          mcRecompute(ym);
+        });
+        saveMonthClose();
+        renderMonthClose();
+        checkMonthClose();
+        return;
+      }
+      if (e.target.closest('#mcAddItemBtn') && monthClose) {
+        monthClose.items.push({ id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: '' });
+        saveMonthClose();
+        renderMonthClose();
+        checkMonthClose();
+        const rows = body.querySelectorAll('#mcItemRows .bi-name');
+        if (rows.length) rows[rows.length - 1].focus();
+      }
+    });
+    body.addEventListener('change', (e) => {
+      if (!monthClose) return;
+      const t = e.target;
+      if (t.matches('.mc-item input[type="checkbox"]')) {
+        const ym = t.dataset.m, id = t.dataset.id;
+        const entry = mcEntry(ym, true);
+        if (t.checked) entry.done[id] = todayStr(); else delete entry.done[id];
+        mcRecompute(ym);
+        saveMonthClose();
+        renderMonthClose();
+        checkMonthClose();
+      } else if (t.id === 'mcStartSelect') {
+        if (MC_YM_RE.test(t.value)) {
+          monthClose.startMonth = t.value;
+          saveMonthClose();
+          renderMonthClose();
+          checkMonthClose();
+        }
+      } else if (t.matches('.mc-item-row .bi-name')) {
+        const it = monthClose.items.find(x => x.id === t.dataset.id);
+        if (!it) return;
+        it.name = t.value.trim();
+        saveMonthClose();
+        // Update labels in place (a full re-render here could swallow a click on a neighbouring ✕).
+        body.querySelectorAll('.mc-item input[type="checkbox"]').forEach(cb => {
+          if (cb.dataset.id === it.id) cb.parentElement.querySelector('.mc-name').textContent = it.name || '(未命名)';
+        });
+      }
+    });
+  })();
+
+  // ---- 匯出備份後自動勾「備份」 ----
+  // 最早的「其餘項目都勾了、只缺備份」的月份;找不到就什麼都不做。
+  function mcAutoTickBackup() {
+    if (!monthClose || !monthClose.items.some(it => it.id === 'bak')) return null;
+    const others = monthClose.items.filter(it => it.id !== 'bak');
+    if (others.length === 0) return null;
+    const months = mcListMonths().slice().reverse();
+    for (const ym of months) {
+      const e = monthClose.months[ym];
+      if (!e || e.done.bak) continue;
+      if (!others.every(it => e.done[it.id])) continue;
+      e.done.bak = todayStr();
+      mcRecompute(ym);
+      saveMonthClose();
+      return { ym };
+    }
+    return null;
+  }
+  function mcUndoTick(tick, silent) {
+    if (!monthClose) return;
+    const e = monthClose.months[tick.ym];
+    if (e) {
+      delete e.done.bak;
+      mcRecompute(tick.ym);
+      saveMonthClose();
+    }
+    renderMonthClose();
+    checkMonthClose();
+    if (!silent) showToast(`已復原 ${tick.ym} 的「備份」勾選`);
+  }
+
+  // ---- 備份合併 ----
+  function mcMerge(incomingRaw) {
+    const inc = normalizeMonthClose(incomingRaw);
+    if (!inc) return;
+    if (!monthClose) {
+      monthClose = inc;
+    } else {
+      if (inc.startMonth < monthClose.startMonth) monthClose.startMonth = inc.startMonth;
+      const ids = new Set(monthClose.items.map(it => it.id));
+      inc.items.forEach(it => { if (!ids.has(it.id)) { monthClose.items.push(it); ids.add(it.id); } });
+      Object.keys(inc.months).forEach(ym => {
+        const dst = mcEntry(ym, true);
+        const src = inc.months[ym].done;
+        Object.keys(src).forEach(id => {
+          dst.done[id] = dst.done[id] && dst.done[id] < src[id] ? dst.done[id] : src[id];
+        });
+      });
+    }
+    Object.keys(monthClose.months).forEach(mcRecompute);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkMonthClose();
   });
 
   // ================= BILLS (功能二) =================
@@ -7024,6 +7581,8 @@
   checkLegacySplitIncomeMigration();
   generateBillInstancesIfNeeded();
   checkBillsReminder();
+  renderMonthClose();
+  checkMonthClose();
   el('amount').focus();
 
   if ('serviceWorker' in navigator) {
