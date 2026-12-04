@@ -35,6 +35,7 @@
     --shadow: 0 1px 2px rgba(24,24,31,.05), 0 6px 18px rgba(24,24,31,.06);
     --on-brand: #FFFFFF;
     --overlay: rgba(24,24,31,.92);
+    --scrim: rgba(24,24,31,.5);
 
     /* Text-safe variants: --leaf / --coral as fills, these as small text (WCAG AA on --card) */
     --leaf-text: #0A7A52;
@@ -79,6 +80,7 @@
       --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.3);
       --on-brand: #06181A;
       --overlay: rgba(0,0,0,.85);
+      --scrim: rgba(0,0,0,.6);
       --leaf: #2FD69A;
       --coral: #FF7E6B;
       --leaf-text: #3DDBA3;
@@ -432,6 +434,37 @@
   }
   .csv-warn-badge.duplicate { background: var(--sun-wash); color: var(--sun-ink); }
   .csv-warn-badge.invalid { background: var(--coral-wash); color: var(--expense); }
+  .csv-warn-badge.wrap { white-space: normal; word-break: break-all; max-width: 100%; }
+  /* CSV preview: category status (v2.23) */
+  .csv-default-cat { flex: 1; min-width: 140px; }
+  .csv-default-cat label { display: block; font-size: 12px; color: var(--sub-text); margin: 0 0 4px 2px; }
+  .csv-default-cat select {
+    width: 100%; padding: 10px; font-size: 14px; border: 1px solid var(--border);
+    border-radius: 10px; background: var(--bg); color: var(--text);
+  }
+  .csv-cat-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 6px; }
+  .csv-cat-status:empty { display: none; }
+  .csv-cat-status .csv-warn-badge { margin-top: 0; }
+  .csv-create-cat {
+    border: 1px solid var(--brand); background: transparent; color: var(--brand-ink);
+    border-radius: 8px; padding: 3px 10px; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .csv-hint { font-size: 11px; color: var(--sub-text); }
+  .csv-row-category.unset { border-color: var(--coral) !important; }
+  .csv-toolbar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .csv-stat { font-size: 12.5px; color: var(--ink-soft); line-height: 1.6; margin-top: 10px; }
+  .csv-stat .warn { color: var(--coral-text); font-weight: 600; }
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 400; background: var(--scrim);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-card {
+    width: 100%; max-width: 360px; background: var(--card); color: var(--ink);
+    border-radius: 20px; padding: 20px; box-shadow: var(--shadow);
+  }
+  .modal-card p { margin: 0 0 16px; font-size: 15px; line-height: 1.6; }
+  .modal-card .submit-btn { margin-top: 0; }
+  .modal-card .submit-btn + .submit-btn { margin-top: 10px; }
   .split-badge {
     display: inline-block;
     font-size: 10px;
@@ -1538,6 +1571,27 @@
     margin-left: auto; border: 1px solid var(--line); background: var(--card); color: var(--ink);
     border-radius: 10px; padding: 6px 8px; font: inherit; font-size: 13.5px;
   }
+  /* 對帳訊息 (v2.23) */
+  .rcmsg-row { margin-bottom: 10px; }
+  .rcmsg-btn {
+    width: 100%; padding: 10px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--brand); background: var(--brand-wash); color: var(--brand-ink); border-radius: 12px;
+  }
+  .rcmsg-panel { margin-bottom: 12px; }
+  .rcmsg-scope {
+    width: 100%; padding: 9px 10px; margin-bottom: 8px; font: inherit; font-size: 13.5px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink);
+  }
+  .rcmsg-text {
+    width: 100%; padding: 10px; font: inherit; font-size: 13.5px; line-height: 1.6; resize: vertical;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink);
+  }
+  .rcmsg-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .rcmsg-actions button {
+    flex: 1; padding: 10px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+    border-radius: 10px; border: 1px solid var(--brand); background: var(--brand); color: var(--on-brand);
+  }
+  .rcmsg-actions .rcmsg-share { background: transparent; color: var(--brand-ink); }
   @media (prefers-reduced-motion: no-preference) {
     .bar i { transition: width .45s cubic-bezier(.22,.8,.3,1); }
   }
@@ -1655,12 +1709,15 @@
           <button type="button" class="csv-close" id="csvCloseBtn" aria-label="關閉">✕</button>
         </div>
         <div id="csvImportBody">
-          <div class="filter-row">
+          <div class="filter-row" style="align-items:flex-end;">
             <select id="csvType">
               <option value="expense">支出</option>
               <option value="income">收入</option>
             </select>
-            <select id="csvCategory"></select>
+            <div class="csv-default-cat">
+              <label for="csvCategory">沒有類別的列要用</label>
+              <select id="csvCategory"></select>
+            </div>
           </div>
           <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none">
           <button type="button" class="submit-btn btn-outline" id="csvImportBtn">📥 選擇 CSV 檔案</button>
@@ -1921,7 +1978,7 @@
       <details class="faq"><summary>買股票要不要記?</summary>
         <div class="a">不用記成支出。買股是把現金換成持股(資產搬移),淨資產沒有變。請到「投資」頁更新持股與現價,再存資產快照;只有股利等實際入帳的錢才記成收入。</div></details>
       <details class="faq"><summary>會不會重複匯入?</summary>
-        <div class="a">匯入預覽會把「日期 + 金額 + 說明」都相同的列標示<b>疑似重複</b>並預設不勾選,上個月已匯過的明細會被自動攔下。仍建議每月只匯一次當月的檔案。</div></details>
+        <div class="a">匯入預覽會把「日期 + 金額 + 說明」都相同的列標示<b>疑似重複</b>並預設不勾選,上個月已匯過的明細會被自動攔下。仍建議每月只匯一次當月的檔案。類別留白的列會顯示未分類，不會自動套用餐飲。</div></details>
       <details class="faq"><summary>我的資料存在哪裡?</summary>
         <div class="a">只存在這台裝置的瀏覽器裡,<b>不會自動上傳,也不會跨裝置同步</b>。換手機或清除瀏覽資料前,請先「匯出並分享備份檔」;超過 7 天沒備份,記帳頁會提醒你。</div></details>
     </div>
@@ -3381,6 +3438,7 @@
           paidAmount: r.split.paidAmount || 0,
           status: r.split.status,
           date: r.date, label: r.category,
+          note: r.note || '', total: r.split.totalAmount,
           _ref: r.split
         });
       } else {
@@ -3393,6 +3451,7 @@
             paidAmount: p.paidAmount || 0,
             status: p.status,
             date: r.date, label: r.category,
+            note: r.note || '', total: r.split.totalAmount,
             _ref: p
           });
         });
@@ -3408,6 +3467,7 @@
         paidAmount: d.paidAmount || 0,
         status: d.status,
         date: d.date, label: d.note || '手動欠款',
+        note: d.note || '', total: null,
         _ref: d
       });
     });
@@ -3513,6 +3573,7 @@
       top.addEventListener('click', () => {
         if (openPersonCards.has(agg.name)) {
           openPersonCards.delete(agg.name);
+          reconcileState.delete(agg.name);
           detailWrap.classList.remove('open');
         } else {
           openPersonCards.add(agg.name);
@@ -3532,8 +3593,166 @@
     });
   }
 
+  // ---------- 對帳訊息 (read-only: builds text, never changes any data) ----------
+  // Per-person panel state so load-more / repayments re-render without closing it
+  // or throwing away text the user has edited.
+  const reconcileState = new Map(); // name -> { scope, text, edited }
+
+  // Row description: the record's 備註 first (with the category in parentheses),
+  // otherwise just the category; manual debts use their 備註 or 「手動欠款」.
+  function ledgerItemDesc(item) {
+    if (item.source === 'manualDebt') return item.note || '手動欠款';
+    return item.note ? `${item.note}(${item.label})` : item.label;
+  }
+
+  function pendingItemsOf(name) {
+    return collectLedgerItems().filter(it => it.name === name && it.status === 'pending' && remainingOf(it) > 0.005);
+  }
+
+  // Months (YYYY-MM, newest first) that still have something pending for this person.
+  function reconcileMonthsOf(name) {
+    return Array.from(new Set(pendingItemsOf(name).map(it => it.date.slice(0, 7)))).sort().reverse();
+  }
+
+  function buildReconcileText(name, scope) {
+    const items = pendingItemsOf(name)
+      .filter(it => scope === 'all' || it.date.slice(0, 7) === scope)
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    const title = scope === 'all' ? `【分帳對帳】${name}・截至 ${todayStr()}` : `【分帳對帳】${name}・${scope}`;
+    const lines = [title];
+
+    const section = (direction) => {
+      const part = items.filter(it => it.direction === direction);
+      if (part.length === 0) return 0;
+      const who = direction === 'receivable' ? name : '我';
+      lines.push('');
+      lines.push(direction === 'receivable' ? `我先付,${name}應付:` : `${name}先付,我應付:`);
+      let sum = 0;
+      part.forEach(it => {
+        const rem = remainingOf(it);
+        sum += rem;
+        const desc = it.source === 'manualDebt' ? (it.note || '手動欠款') : (it.note || it.label);
+        const totalPart = it.total != null ? `  總額 ${fmtNum(it.total)}` : '';
+        const paidPart = it.paidAmount > 0.005 ? `(已還 ${fmtNum(it.paidAmount)},剩 ${fmtNum(rem)})` : '';
+        lines.push(`${shortDate(it.date)} ${desc}${totalPart} → ${who} ${fmtNum(it.amount)}${paidPart}`);
+      });
+      sum = Math.round(sum * 100) / 100;
+      lines.push(direction === 'receivable' ? `小計 ${name}應付我 ${fmtNum(sum)}` : `小計 我應付${name} ${fmtNum(sum)}`);
+      return sum;
+    };
+
+    const recvSum = section('receivable');
+    const paySum = section('payable');
+    if (items.length === 0) lines.push('', '(這個範圍沒有待結項目)');
+
+    const net = Math.round((recvSum - paySum) * 100) / 100;
+    lines.push('');
+    if (Math.round(net) === 0) lines.push('淨額:已互相抵銷');
+    else if (net > 0) lines.push(`淨額:${name}應付我 ${fmtNum(net)}`);
+    else lines.push(`淨額:我應付${name} ${fmtNum(-net)}`);
+    return lines.join('\n');
+  }
+
+  // Fingerprint of what is pending for a person; if it changes (a repayment, a
+  // new record) hand-edited text is stale, so it is regenerated.
+  function pendingSignature(name) {
+    return pendingItemsOf(name).map(it => `${it.recordId || ''}/${it.itemId || ''}:${remainingOf(it)}`).join('|');
+  }
+
+  function buildReconcilePanel(name) {
+    const st = reconcileState.get(name);
+    const months = reconcileMonthsOf(name);
+    const sig = pendingSignature(name);
+    if (st.sig !== sig) { st.edited = false; st.sig = sig; }
+    if (st.scope !== 'all' && !months.includes(st.scope)) { st.scope = 'all'; st.edited = false; }
+    if (!st.edited) st.text = buildReconcileText(name, st.scope);
+
+    const panel = document.createElement('div');
+    panel.className = 'rcmsg-panel';
+    panel.innerHTML = `
+      <select class="rcmsg-scope" aria-label="對帳範圍">
+        <option value="all">全部待結</option>
+        ${months.map(m => `<option value="${m}">${m}</option>`).join('')}
+      </select>
+      <textarea class="rcmsg-text" rows="12" aria-label="對帳訊息內容"></textarea>
+      <div class="rcmsg-actions">
+        <button type="button" class="rcmsg-copy">複製</button>
+        ${navigator.share ? '<button type="button" class="rcmsg-share">分享</button>' : ''}
+      </div>`;
+    const scopeSel = panel.querySelector('.rcmsg-scope');
+    const ta = panel.querySelector('.rcmsg-text');
+    scopeSel.value = st.scope;
+    ta.value = st.text;
+
+    ta.addEventListener('input', () => { st.text = ta.value; st.edited = true; });
+    // Switching scope regenerates the text, replacing any manual edits.
+    scopeSel.addEventListener('change', () => {
+      st.scope = scopeSel.value;
+      st.edited = false;
+      st.text = buildReconcileText(name, st.scope);
+      ta.value = st.text;
+    });
+
+    function selectAllForManualCopy() {
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      showToast('已全選，請長按複製');
+    }
+    async function copyText() {
+      try {
+        await navigator.clipboard.writeText(ta.value);
+        showToast('已複製');
+      } catch (e) {
+        selectAllForManualCopy();
+      }
+    }
+    panel.querySelector('.rcmsg-copy').addEventListener('click', copyText);
+    const shareBtn = panel.querySelector('.rcmsg-share');
+    if (shareBtn) {
+      shareBtn.addEventListener('click', async () => {
+        try {
+          await navigator.share({ title: '分帳對帳', text: ta.value });
+        } catch (e) {
+          if (e && e.name === 'AbortError') return; // user closed the share sheet
+          copyText();
+        }
+      });
+    }
+    return panel;
+  }
+
   function renderPersonDetail(container, name, allItems) {
     container.innerHTML = '';
+
+    if (allItems.some(it => it.name === name && it.status === 'pending' && remainingOf(it) > 0.005)) {
+      const msgRow = document.createElement('div');
+      msgRow.className = 'rcmsg-row';
+      const msgBtn = document.createElement('button');
+      msgBtn.type = 'button';
+      msgBtn.className = 'rcmsg-btn';
+      msgBtn.textContent = '📋 對帳訊息';
+      msgRow.appendChild(msgBtn);
+      container.appendChild(msgRow);
+
+      const mount = document.createElement('div');
+      container.appendChild(mount);
+      const openPanel = () => { mount.innerHTML = ''; mount.appendChild(buildReconcilePanel(name)); };
+      msgBtn.addEventListener('click', () => {
+        if (reconcileState.has(name)) {
+          reconcileState.delete(name);
+          mount.innerHTML = '';
+        } else {
+          reconcileState.set(name, { scope: 'all', text: '', edited: false });
+          openPanel();
+        }
+      });
+      if (reconcileState.has(name)) openPanel();
+    } else {
+      reconcileState.delete(name);
+    }
+
     ['receivable', 'payable'].forEach(direction => {
       const pending = allItems.filter(it => it.name === name && it.direction === direction && it.status === 'pending');
       if (pending.length === 0) return;
@@ -3553,7 +3772,7 @@
         row.className = 'person-detail-item';
         const remaining = remainingOf(item);
         const paidNote = item.paidAmount > 0 ? `(已還${formatMoney(item.paidAmount)})` : '';
-        row.innerHTML = `<span>${item.date}・${escapeHtml(item.label)}${paidNote}</span><span style="font-weight:700;color:${direction === 'receivable' ? 'var(--income)' : 'var(--expense)'}">${formatMoney(remaining)}</span>`;
+        row.innerHTML = `<span>${shortDate(item.date)}・${escapeHtml(ledgerItemDesc(item))}${paidNote}</span><span style="font-weight:700;color:${direction === 'receivable' ? 'var(--income)' : 'var(--expense)'}">${formatMoney(remaining)}</span>`;
         container.appendChild(row);
       });
 
@@ -3814,16 +4033,112 @@
   }
 
   // ================= CSV IMPORT =================
+  let csvOnlyUnclassified = false;
+
+  // Settles the category of one preview row (never falls back silently):
+  //   1. keep a category that is valid for the row's type
+  //   2. the CSV's own 類別 column, if the site has that category
+  //   3. a learned merchant rule (shown as "依過往習慣預填")
+  //   4. the "沒有類別的列要用" default, only if the user picked a real category
+  //   otherwise '' = 未分類. row.catSource records where the value came from.
+  function resolveCsvRowCategory(row) {
+    if (!row.valid) return;
+    const rowType = csvRowEffectiveType(row);
+    const rowCats = getCategories(rowType);
+    const has = (k) => !!k && rowCats.some(c => c.key === k);
+    if (has(row.category)) return;
+    row.category = '';
+    row.catSource = null;
+    if (row.csvCategoryRaw && row.csvCategoryRaw !== '未分類' && has(row.csvCategoryRaw)) {
+      row.category = row.csvCategoryRaw;
+      row.catSource = 'csv';
+      return;
+    }
+    const rule = matchCategoryRule(rowType, row.note);
+    if (has(rule)) { row.category = rule; row.catSource = 'rule'; return; }
+    const globalCat = el('csvCategory').value;
+    if (has(globalCat)) { row.category = globalCat; row.catSource = 'global'; }
+  }
+
+  function isCsvUnclassified(row) { return row.valid && !row.category; }
+
+  // The CSV named a category this site doesn't have (blank / 未分類 don't count).
+  function csvMissingCategoryName(row) {
+    if (!isCsvUnclassified(row)) return '';
+    const raw = row.csvCategoryRaw;
+    return raw && raw !== '未分類' ? raw : '';
+  }
+
+  // Adds the category for every row in this file that names it (same effective
+  // type), except rows the user already set by hand.
+  function createCsvCategoryFromRaw(raw, type) {
+    if (!getCategories(type).some(c => c.key === raw)) {
+      customCategories[type] = customCategories[type] || [];
+      customCategories[type].push({ key: raw, icon: '🏷️' });
+      saveCustomCategories();
+    }
+    let applied = 0;
+    csvRows.forEach(r => {
+      if (!r.valid || r.csvCategoryRaw !== raw || csvRowEffectiveType(r) !== type || r.catSource === 'user') return;
+      r.category = raw;
+      r.catSource = 'csv';
+      // The file explicitly names this category, same as a known 類別 column.
+      learnCategoryRule(type, r.note, raw);
+      applied++;
+    });
+    renderCategoryGrid();
+    showToast(`已建立類別「${raw}」，${applied} 筆已套用`);
+    renderCsvPreview();
+  }
+
+  function showCsvChoiceDialog(message, backLabel, otherLabel, onBack, onOther) {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `
+      <div class="modal-card" role="dialog" aria-modal="true">
+        <p></p>
+        <button type="button" class="submit-btn" data-act="back"></button>
+        <button type="button" class="submit-btn btn-outline" data-act="other"></button>
+      </div>`;
+    overlay.querySelector('p').textContent = message;
+    const backBtn = overlay.querySelector('[data-act="back"]');
+    const otherBtn = overlay.querySelector('[data-act="other"]');
+    backBtn.textContent = backLabel;
+    otherBtn.textContent = otherLabel;
+    function close() { overlay.remove(); document.removeEventListener('keydown', onKey); }
+    function onKey(e) { if (e.key === 'Escape') { close(); onBack(); } }
+    backBtn.addEventListener('click', () => { close(); onBack(); });
+    otherBtn.addEventListener('click', () => { close(); onOther(); });
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) { close(); onBack(); } });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(overlay);
+    backBtn.focus();
+  }
+
   function populateCsvCategories() {
     const type = el('csvType').value;
     const sel = el('csvCategory');
     const prevVal = sel.value;
-    sel.innerHTML = getCategories(type).map(c => `<option value="${escapeHtml(c.key)}">${c.icon} ${escapeHtml(c.key)}</option>`).join('');
-    if ([...sel.options].some(o => o.value === prevVal)) sel.value = prevVal;
+    // First option is "未分類" (empty value) and the default: rows without a
+    // category stay unclassified until the user picks one, instead of being
+    // silently filed under the first category in the list.
+    sel.innerHTML = '<option value="">— 未分類 —</option>' +
+      getCategories(type).map(c => `<option value="${escapeHtml(c.key)}">${c.icon} ${escapeHtml(c.key)}</option>`).join('');
+    sel.value = [...sel.options].some(o => o.value === prevVal) ? prevVal : '';
   }
   el('csvType').addEventListener('change', () => {
     populateCsvCategories();
     if (csvRows.length > 0) renderCsvPreview();
+  });
+  // Changing the "rows without a category" default re-applies it: rows that were
+  // filled from the old default are released first, so selecting "— 未分類 —"
+  // really stops applying a category. Rows from the CSV, a rule or the user stay.
+  el('csvCategory').addEventListener('change', () => {
+    if (csvRows.length === 0) return;
+    csvRows.forEach(row => {
+      if (row.catSource === 'global') { row.category = ''; row.catSource = null; }
+    });
+    renderCsvPreview();
   });
 
   // Picks the column delimiter from the first line: comma (default), tab or
@@ -3980,12 +4295,14 @@
           const matched = getCategories(rowType).find(c => c.key === row.csvCategoryRaw);
           if (matched) {
             row.category = matched.key;
+            row.catSource = 'csv';
             learnCategoryRule(rowType, row.note, matched.key);
           }
         }
       });
       csvCheckedIndices = new Set();
       csvPage = 1;
+      csvOnlyUnclassified = false;
       renderCsvPreview();
     };
     reader.readAsArrayBuffer(file);
@@ -4127,20 +4444,41 @@
       return;
     }
 
+    // Settle every row's category up front (not just the visible page) so the
+    // unclassified counts below are right across all pages.
+    csvRows.forEach(resolveCsvRowCategory);
+    const unclassifiedCount = () => csvRows.filter(isCsvUnclassified).length;
+    if (csvOnlyUnclassified && unclassifiedCount() === 0) csvOnlyUnclassified = false;
+
+    // Indices shown in the list (all rows, or only unclassified ones).
+    const viewIdx = csvRows.map((r, i) => i).filter(i => !csvOnlyUnclassified || isCsvUnclassified(csvRows[i]));
+
     const PAGE_SIZE = 20;
-    const totalPages = Math.max(1, Math.ceil(csvRows.length / PAGE_SIZE));
+    const totalPages = Math.max(1, Math.ceil(viewIdx.length / PAGE_SIZE));
     if (csvPage > totalPages) csvPage = totalPages;
     if (csvPage < 1) csvPage = 1;
     const startIdx = (csvPage - 1) * PAGE_SIZE;
-    const pageRows = csvRows.slice(startIdx, startIdx + PAGE_SIZE);
+    const pageIdx = viewIdx.slice(startIdx, startIdx + PAGE_SIZE);
 
     const summary = document.createElement('div');
     summary.className = 'ocr-note';
+    wrap.appendChild(summary);
+
+    // Bottom stats line: how many will be imported, and how many of those are unclassified.
+    const statEl = document.createElement('div');
+    statEl.className = 'csv-stat';
+    let toggleChip = null;
     function updateSummary() {
-      summary.textContent = `共 ${csvRows.length} 筆，已勾選 ${csvCheckedIndices.size} 筆(第 ${csvPage}/${totalPages} 頁)`;
+      summary.textContent = csvOnlyUnclassified
+        ? `只看未分類 ${viewIdx.length} 筆(共 ${csvRows.length} 筆)，已勾選 ${csvCheckedIndices.size} 筆(第 ${csvPage}/${totalPages} 頁)`
+        : `共 ${csvRows.length} 筆，已勾選 ${csvCheckedIndices.size} 筆(第 ${csvPage}/${totalPages} 頁)`;
+      const checkedUncl = [...csvCheckedIndices].map(i => csvRows[i]).filter(r => r && isCsvUnclassified(r));
+      const unclTotal = checkedUncl.reduce((s, r) => s + Math.abs(r.amount), 0);
+      statEl.innerHTML = `將匯入 ${csvCheckedIndices.size} 筆 · 排除 ${csvRows.length - csvCheckedIndices.size} 筆` +
+        (checkedUncl.length > 0 ? ` · <span class="warn">未分類 ${checkedUncl.length} 筆(合計 ${formatMoney(unclTotal)})</span>` : '');
+      if (toggleChip) toggleChip.textContent = `只看未分類(${unclassifiedCount()})`;
     }
     updateSummary();
-    wrap.appendChild(summary);
 
     // ---- Toolbar: select all / none ----
     const toolbar = document.createElement('label');
@@ -4155,6 +4493,22 @@
       else csvCheckedIndices.clear();
       renderCsvPreview();
     });
+
+    // ---- Toolbar: show only unclassified rows ----
+    const filterRow = document.createElement('div');
+    filterRow.className = 'csv-toolbar-row';
+    toggleChip = document.createElement('button');
+    toggleChip.type = 'button';
+    toggleChip.className = 'chip';
+    toggleChip.setAttribute('aria-pressed', csvOnlyUnclassified ? 'true' : 'false');
+    toggleChip.textContent = `只看未分類(${unclassifiedCount()})`;
+    toggleChip.addEventListener('click', () => {
+      csvOnlyUnclassified = !csvOnlyUnclassified;
+      csvPage = 1;
+      renderCsvPreview();
+    });
+    filterRow.appendChild(toggleChip);
+    wrap.appendChild(filterRow);
 
     // ---- Toolbar: batch category apply ----
     const batchCatWrap = document.createElement('div');
@@ -4173,6 +4527,7 @@
         const row = csvRows[idx];
         if (!row) return;
         row.category = chosenCat;
+        row.catSource = 'user';
         learnCategoryRule(csvRowEffectiveType(row), row.note, chosenCat);
       });
       csvCheckedIndices = new Set();
@@ -4224,8 +4579,8 @@
     });
 
     const list = document.createElement('div');
-    pageRows.forEach((row, i) => {
-      const idx = startIdx + i;
+    pageIdx.forEach((idx) => {
+      const row = csvRows[idx];
       const rowWrap = document.createElement('div');
       rowWrap.className = 'csv-row-wrap';
 
@@ -4259,20 +4614,47 @@
         catSelect.style.cssText = 'width:100%; padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); font-size:13px;';
         const rowType = csvRowEffectiveType(row);
         const rowCats = getCategories(rowType);
-        if (!row.category || !rowCats.find(c => c.key === row.category)) {
-          const ruleMatch = matchCategoryRule(rowType, row.note);
-          if (ruleMatch && rowCats.find(c => c.key === ruleMatch)) {
-            row.category = ruleMatch;
-          } else {
-            const globalCat = el('csvCategory').value;
-            row.category = rowCats.find(c => c.key === globalCat) ? globalCat : (rowCats[0] ? rowCats[0].key : '');
+        // (category was already settled for every row by resolveCsvRowCategory)
+        catSelect.innerHTML = (row.category ? '' : '<option value="" disabled selected>請選擇類別</option>') +
+          rowCats.map(c => `<option value="${escapeHtml(c.key)}" ${c.key === row.category ? 'selected' : ''}>${c.icon} ${escapeHtml(c.key)}</option>`).join('');
+
+        // Status line above the dropdown: 未分類 / 類別不存在 (+建立) / 依過往習慣預填.
+        const statusRow = document.createElement('div');
+        statusRow.className = 'csv-cat-status';
+        function refreshCatStatus() {
+          const missing = csvMissingCategoryName(row);
+          statusRow.innerHTML = '';
+          if (!row.category) {
+            const badge = document.createElement('span');
+            badge.className = 'csv-warn-badge invalid wrap';
+            badge.textContent = missing ? `⚠️ 類別「${missing}」不存在` : '⚠️ 未分類';
+            statusRow.appendChild(badge);
+            if (missing) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'csv-create-cat';
+              btn.textContent = '建立此類別';
+              btn.addEventListener('click', () => createCsvCategoryFromRaw(missing, rowType));
+              statusRow.appendChild(btn);
+            }
+          } else if (row.catSource === 'rule') {
+            const hint = document.createElement('span');
+            hint.className = 'csv-hint';
+            hint.textContent = '依過往習慣預填';
+            statusRow.appendChild(hint);
           }
+          catSelect.classList.toggle('unset', !row.category);
         }
-        catSelect.innerHTML = rowCats.map(c => `<option value="${escapeHtml(c.key)}" ${c.key === row.category ? 'selected' : ''}>${c.icon} ${escapeHtml(c.key)}</option>`).join('');
+        refreshCatStatus();
+
         catSelect.addEventListener('change', () => {
           row.category = catSelect.value;
+          row.catSource = 'user';
           learnCategoryRule(rowType, row.note, catSelect.value);
+          refreshCatStatus();
+          updateSummary();
         });
+        catField.appendChild(statusRow);
         catField.appendChild(catSelect);
         rowWrap.appendChild(catField);
 
@@ -4300,6 +4682,8 @@
       renderCsvPreview();
     });
 
+    wrap.appendChild(statEl);
+
     const actions = document.createElement('div');
     actions.style.cssText = 'display:flex;gap:10px;margin-top:14px;';
     actions.innerHTML = `
@@ -4313,15 +4697,40 @@
       csvRows = [];
       csvCheckedIndices = new Set();
       csvPage = 1;
+      csvOnlyUnclassified = false;
       wrap.innerHTML = '';
     });
   }
 
+  // Gate: unclassified rows are never imported silently. The user either goes
+  // back to pick categories or explicitly files all of them under 「其他」.
   function confirmCsvImport() {
+    csvRows.forEach(resolveCsvRowCategory);
+    const unclassified = [...csvCheckedIndices].map(i => csvRows[i]).filter(r => r && isCsvUnclassified(r));
+    if (unclassified.length === 0) { runCsvImport(false); return; }
+
+    const total = unclassified.reduce((s, r) => s + Math.abs(r.amount), 0);
+    showCsvChoiceDialog(
+      `有 ${unclassified.length} 筆未分類(合計 ${formatMoney(total)})，要怎麼處理?`,
+      '回去選擇',
+      '全部記為「其他」',
+      () => {
+        csvOnlyUnclassified = true;
+        csvPage = 1;
+        renderCsvPreview();
+        el('csvPreview').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      },
+      () => runCsvImport(true)
+    );
+  }
+
+  // otherForUnclassified: file rows that still have no category under 「其他」
+  // (chosen explicitly in the dialog; this does not teach any category rule).
+  function runCsvImport(otherForUnclassified) {
     const globalType = el('csvType').value;
-    const globalCategory = el('csvCategory').value;
     let count = 0;
     let skipped = 0;
+    let skippedNoCategory = 0;
 
     csvCheckedIndices.forEach((idx) => {
       const row = csvRows[idx];
@@ -4330,7 +4739,11 @@
       const type = flip ? (globalType === 'expense' ? 'income' : 'expense') : globalType;
       const fullAmount = Math.abs(row.amount);
       const rowCats = getCategories(type);
-      const category = row.category && rowCats.find(c => c.key === row.category) ? row.category : globalCategory;
+      let category = row.category && rowCats.find(c => c.key === row.category) ? row.category : '';
+      if (!category) {
+        if (otherForUnclassified && rowCats.find(c => c.key === '其他')) category = '其他';
+        else { skippedNoCategory++; return; }
+      }
       const record = {
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + count,
         type,
@@ -4391,7 +4804,9 @@
     csvRows = [];
     csvCheckedIndices = new Set();
     csvPage = 1;
-    const skipMsg = skipped > 0 ? `，${skipped} 筆因分帳金額設定有誤被略過(請檢查金額後重新匯入該筆)` : '';
+    csvOnlyUnclassified = false;
+    const skipMsg = (skipped > 0 ? `，${skipped} 筆因分帳金額設定有誤被略過(請檢查金額後重新匯入該筆)` : '') +
+      (skippedNoCategory > 0 ? `，${skippedNoCategory} 筆因沒有類別未匯入` : '');
     el('csvPreview').innerHTML = `<div class="empty-note">已成功匯入 ${count} 筆紀錄${skipMsg}</div>`;
     renderLedger();
   }
@@ -4842,6 +5257,7 @@
 
   // Add a new entry to the TOP of this list every time a future update ships.
   const CHANGELOG = [
+    { date: '2026-12-04', version: 'v2.23', title: '匯入未分類防呆與分帳對帳訊息', desc: '匯入預覽:沒有類別的列顯示為未分類，確認前必須選擇或明確記為其他，可一鍵建立 CSV 裡網站沒有的類別。分帳總覽:成員卡片新增「對帳訊息」，一鍵複製或分享待結明細。' },
     { date: '2026-10-08', version: 'v2.22', title: '修正:CSV 匯入支援 Tab 分隔檔', desc: '批次匯入原本只認逗號分隔，若檔案是 Tab 分隔(例如 Excel 另存「文字檔(Tab字元分隔)」後改成 .csv)，整列會被當成單一欄位，金額變成日期與金額數字串在一起的天文數字(如 $20,269,470)、說明變成整行文字、類別也無法對應。現在會依標題列自動判斷逗號、Tab 或分號分隔；逗號檔的行為完全不變。' },
     { date: '2026-09-20', version: 'v2.21', title: 'UI 全面改版:青綠品牌色、深色模式與四個子分頁', desc: '設計 token 集中定義(青綠品牌色、類別淡底色、卡片陰影)並支援深色模式，字體改 Figtree + Noto Sans TC(數字對齊)。記帳頁改為「記帳／比較／查詢／資產」四個子分頁:記帳頁保留快速記帳(大字金額、彩色類別格)、醒目的批次匯入按鈕、本月支出/結餘/淨資產三格總結(與上月同日比較)與最近記錄，預算警示帶各頁常駐(變動支出達 90% 轉珊瑚色)。比較頁:月份帶、變動預算環(僅計變動，超出部分珊瑚色)、與上月的類別對比雙長條、需要留意(異常類別/待結分帳/未繳帳單)。查詢頁:關鍵字搜尋、可多選 chip 篩選(月份/類別/有分帳/金額>1000/收入)、命中筆數與合計、排序、載入更多；分帳記錄顯示實際負擔並以刪節線標示原金額，編輯模式新增刪除鈕。資產頁併入記帳子分頁(底部維持五格)，趨勢圖移除，對帳濃縮為一行(門檻 10%)，歷史快照收合。新增「專案類別」(預設旅遊/孝親/醫療):不計入變動預算與每日累計線，損益表與跨月比較照常完整顯示；旅遊、孝親成為內建類別；單筆記錄可另外標記為專案或非專案(優先於類別，查詢頁有「專案」chip)。設定頁使用說明精簡為「每月三件事」與 5 則常見問題。' },
     { date: '2026-09-19', version: 'v2.20', title: '新增「資產」頁:淨資產快照與對帳驗證', desc: '新增獨立「資產」頁籤。每月手動記一次各帳戶餘額(帳戶清單建一次記住，之後只需更新數字)，投資市值/分帳應收淨額/未繳帳單自動帶入(可覆寫)，算出淨資產。從第二筆快照起自動對帳:比較「淨資產實際變動」與「記帳算出的帳面結餘」，差距在 5% 內顯示✅記帳完整，超出則提示可能有漏記的支出或收入，並列出常見原因(忘記更新持股現價、現金消費未記帳等)。持股超過 7 天未更新會提醒先更新再建快照。新增淨資產趨勢折線圖與可展開明細的歷史快照列表。快照與帳戶清單納入備份，以 id/名稱去重。' },
