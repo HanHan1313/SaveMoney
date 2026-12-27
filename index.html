@@ -1459,7 +1459,7 @@
   .sum .tap span, .sum .tap b, .sum .tap small { color: var(--on-brand); }
   .sum .tap span { opacity: .8; }
 
-  /* Record rows (recent + query) */
+  /* Record rows (查詢頁使用) */
   .recs { list-style: none; margin: 0; padding: 0; }
   .recs li { display: flex; align-items: center; gap: 11px; padding: 11px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
   .recs li:last-child { border-bottom: 0; }
@@ -1479,16 +1479,7 @@
   }
   .foot { font-size: 12px; color: var(--ink-soft); text-align: center; padding: 6px 10px 0; line-height: 1.6; }
 
-  /* Compare page */
-  .months { display: flex; gap: 7px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
-  .months::-webkit-scrollbar { display: none; }
-  .months button {
-    flex: none; border: 1px solid var(--line); background: var(--card); color: var(--ink-soft);
-    border-radius: 11px; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer; line-height: 1.2;
-  }
-  .months button b { display: block; font-size: 15px; font-weight: 700; color: var(--ink); }
-  .months button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); }
-  .months button[aria-pressed="true"], .months button[aria-pressed="true"] b { color: var(--on-brand); }
+  /* 預算卡 (損益表頁) */
   .budget { display: flex; align-items: center; gap: 15px; }
   .ring { flex: none; }
   .bmeta b { display: block; font-size: 23px; font-weight: 900; letter-spacing: -.02em; line-height: 1.15; }
@@ -1501,24 +1492,6 @@
   .proj-detail { margin-top: 6px; padding: 8px 10px; background: var(--bg); border-radius: 10px; font-size: 12.5px; display: none; }
   .proj-detail.open { display: block; }
   .proj-detail div { display: flex; justify-content: space-between; padding: 2px 0; }
-  .cmp { list-style: none; margin: 0; padding: 0; }
-  .cmp li { padding: 11px 0; border-bottom: 1px solid var(--line); }
-  .cmp li:last-child { border-bottom: 0; padding-bottom: 0; }
-  .cmp .row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 7px; }
-  .cmp .row:last-child { margin-bottom: 0; }
-  .cmp .nm { font-size: 14.5px; font-weight: 500; }
-  .cmp .amt { margin-left: auto; font-size: 15px; font-weight: 700; }
-  .cmp .dlt { font-size: 12.5px; font-weight: 500; flex: none; min-width: 58px; text-align: right; }
-  .cmp li.proj .nm { opacity: .6; }
-  .bars { display: grid; gap: 3px; }
-  .bar { height: 7px; border-radius: 4px; background: var(--brand-wash); position: relative; overflow: hidden; }
-  .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; display: block; }
-  .bar.now i { background: var(--brand); }
-  .bar.prev { height: 5px; }
-  .bar.prev i { background: var(--ink-soft); opacity: .45; }
-  .cmp li.proj .bar.now i { background: repeating-linear-gradient(90deg, var(--brand) 0 6px, transparent 6px 9px); }
-  .cmp-legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-soft); margin: -4px 0 12px; }
-  .cmp-legend i { display: inline-block; width: 14px; height: 6px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
 
   /* Query page */
   .search { display: flex; align-items: center; gap: 9px; background: var(--card); border-radius: 16px; padding: 12px 15px; margin-bottom: 11px; box-shadow: var(--shadow); }
@@ -1638,9 +1611,6 @@
     border-radius: 10px; border: 1px solid var(--brand); background: var(--brand); color: var(--on-brand);
   }
   .rcmsg-actions .rcmsg-share { background: transparent; color: var(--brand-ink); }
-  @media (prefers-reduced-motion: no-preference) {
-    .bar i { transition: width .45s cubic-bezier(.22,.8,.3,1); }
-  }
 </style>
 </head>
 <body>
@@ -1657,11 +1627,10 @@
     <span class="go">查看 ›</span>
   </button>
 
-  <!-- ============ PAGE: LEDGER (4 sub-tabs) ============ -->
+  <!-- ============ PAGE: LEDGER (3 sub-tabs) ============ -->
   <div class="page active" id="page-ledger">
     <div class="subtabs" id="ledgerTabs" role="tablist">
       <button type="button" role="tab" aria-selected="true" data-lt="lt-entry">記帳</button>
-      <button type="button" role="tab" aria-selected="false" data-lt="lt-compare">比較</button>
       <button type="button" role="tab" aria-selected="false" data-lt="lt-query">查詢</button>
       <button type="button" role="tab" aria-selected="false" data-lt="lt-assets">資產</button>
     </div>
@@ -1818,11 +1787,6 @@
         <div class="tap" id="sumNetWorthTile"><span>淨資產 ›</span><b id="sumNetWorth">—</b><small id="sumNetWorthDelta"></small></div>
       </div>
 
-      <div class="card">
-        <h2 class="hd">最近記錄 <span id="recentCount"></span></h2>
-        <ul class="recs" id="recentList"></ul>
-      </div>
-
       <!-- Split overview (collapsed by default) -->
       <div class="card split-section" id="splitSection">
         <button type="button" class="accordion-toggle" data-target="splitOverviewBody">分帳總覽 <span class="split-collapsed-badge" id="splitCollapsedBadge"></span> <span class="accordion-arrow">▾</span></button>
@@ -1841,25 +1805,6 @@
           </div>
           <div id="splitsList"></div>
         </div>
-      </div>
-    </section>
-
-    <!-- ───── 比較 ───── -->
-    <section class="lpanel" id="lt-compare" role="tabpanel" hidden>
-      <div class="months" id="cmpMonths"></div>
-      <div class="card" id="budgetCard"></div>
-      <div class="card">
-        <h2 class="hd">類別對比 <span id="cmpTitle"></span></h2>
-        <div class="cmp-legend">
-          <span><i style="background:var(--brand)"></i>本月</span>
-          <span><i style="background:var(--ink-soft);opacity:.45"></i>上月</span>
-          <span id="cmpProjLegend"></span>
-        </div>
-        <ul class="cmp" id="cmpList"></ul>
-      </div>
-      <div class="card">
-        <h2 class="hd">需要留意</h2>
-        <ul class="cmp" id="attentionList"></ul>
       </div>
     </section>
 
@@ -1917,6 +1862,8 @@
 
   <!-- ============ PAGE: REPORT (P&L) ============ -->
   <div class="page" id="page-report">
+    <div class="card" id="budgetCard"></div>
+
     <div class="card report-section">
       <h2>每月損益表</h2>
       <div id="reportList"></div>
@@ -2183,6 +2130,7 @@
   let splitDirection = 'receivable';
   let csvRows = [];
   let editingRecordId = null;
+  let editReturnTab = null; // 編輯結束後要回到的記帳子分頁(只有從查詢頁進入時有值)
   let csvPage = 1;
   let csvCheckedIndices = new Set();
   const expandedMonths = new Set();
@@ -2755,6 +2703,11 @@
     el('splitName').value = '';
     clearParticipants();
     el('categoryGridMore').style.display = 'none';
+    if (editReturnTab) {
+      const back = editReturnTab;
+      editReturnTab = null;
+      setLedgerTab(back);
+    }
   }
 
   el('editCancelBtn').addEventListener('click', exitEditMode);
@@ -3135,8 +3088,7 @@
   let activeLedgerTab = 'lt-entry';
 
   function refreshActiveLedgerPanel() {
-    if (activeLedgerTab === 'lt-compare') renderCompareView();
-    else if (activeLedgerTab === 'lt-query') renderQueryView();
+    if (activeLedgerTab === 'lt-query') renderQueryView();
     else if (activeLedgerTab === 'lt-assets') renderNetWorthPage();
   }
 
@@ -3161,7 +3113,11 @@
     window.scrollTo({ top: 0 });
   });
   el('sumNetWorthTile').addEventListener('click', () => showLedgerTab('lt-assets'));
-  el('budgetAlertBand').addEventListener('click', () => showLedgerTab('lt-compare'));
+  // 預算卡在損益表頁最上方,切過去就看得到
+  el('budgetAlertBand').addEventListener('click', () => {
+    document.querySelector('.nav-btn[data-page="report"]').click();
+    window.scrollTo({ top: 0 });
+  });
 
   // ---------- CSV import: opened from the prominent button ----------
   el('csvOpenBtn').addEventListener('click', () => {
@@ -3171,7 +3127,7 @@
   });
   el('csvCloseBtn').addEventListener('click', () => { el('csvImportCard').style.display = 'none'; });
 
-  // ---------- Record rows (shared by 最近記錄 and 查詢) ----------
+  // ---------- Record rows (查詢頁使用) ----------
   function categoryIcon(type, cat) {
     const found = getCategories(type).find(c => c.key === cat);
     return found ? found.icon : '📦';
@@ -3207,26 +3163,13 @@
       <span class="tag" style="background:var(--c-${k}-bg)">${categoryIcon(r.type, r.category)}</span>
       <span class="rmeta">${titleHtml}<span>${shortDate(r.date)} · ${escapeHtml(r.category)}${isProj ? ' · <span class="pj">專案</span>' : ''}${sl ? ` · <span class="sp">${escapeHtml(sl)}</span>` : ''}</span></span>
       <span class="rval"><b class="${isInc ? 'inc' : ''}">${isInc ? '+' : ''}${fmtNum(r.amount)}</b>${orig}</span>`;
-    li.addEventListener('click', () => { showLedgerTab('lt-entry'); enterEditMode(r); });
+    li.addEventListener('click', () => {
+      // 從查詢頁進編輯時,儲存/刪除/取消後回到查詢頁(qState 不重設)
+      editReturnTab = activeLedgerTab === 'lt-query' ? 'lt-query' : null;
+      showLedgerTab('lt-entry');
+      enterEditMode(r);
+    });
     return li;
-  }
-
-  function sortedRecordsDesc() {
-    return records.slice().sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
-  }
-
-  function renderRecentList() {
-    const list = el('recentList');
-    list.innerHTML = '';
-    const ym = todayStr().slice(0, 7);
-    el('recentCount').textContent = `本月 ${records.filter(r => r.date.slice(0, 7) === ym).length} 筆`;
-    const recent = sortedRecordsDesc().slice(0, 5);
-    if (recent.length === 0) {
-      list.innerHTML = '<li class="static"><span class="rmeta"><span>還沒有記錄,輸入金額後點類別就會記下第一筆</span></span></li>';
-      return;
-    }
-    const classify = makeExpenseClassifier();
-    recent.forEach(r => list.appendChild(buildRecordItem(r, classify)));
   }
 
   el('editDeleteBtn').addEventListener('click', () => {
@@ -3426,143 +3369,6 @@
     renderQueryView();
   });
   el('qMore').addEventListener('click', () => { qState.visible += 10; renderQueryView(); });
-
-  // ---------- 比較 ----------
-  let cmpMonth = null;
-
-  // excludeProject: leave out records classified as 專案 (per-record flag or category rule).
-  function monthExpenseByCategory(ym, excludeProject) {
-    const t = {};
-    const classify = excludeProject ? makeExpenseClassifier() : null;
-    records.forEach(r => {
-      if (r.type !== 'expense' || r.date.slice(0, 7) !== ym) return;
-      if (classify && classify(r) === 'project') return;
-      t[r.category] = (t[r.category] || 0) + r.amount;
-    });
-    return t;
-  }
-  function monthExpenseTotal(ym) {
-    return Object.values(monthExpenseByCategory(ym)).reduce((s, v) => s + v, 0);
-  }
-
-  function renderCompareView() {
-    const curYm = todayStr().slice(0, 7);
-    if (!cmpMonth) cmpMonth = curYm;
-    const monthKeys = Array.from(new Set(records.filter(r => r.type === 'expense').map(r => r.date.slice(0, 7)).concat([curYm]))).sort().slice(-6);
-    if (!monthKeys.includes(cmpMonth)) cmpMonth = curYm;
-
-    const strip = el('cmpMonths');
-    const sx = strip.scrollLeft;
-    strip.innerHTML = monthKeys.map(m =>
-      `<button type="button" aria-pressed="${m === cmpMonth}" data-m="${m}">${monthNum(m)}月<b>${formatCompactAmount(monthExpenseTotal(m))}</b></button>`
-    ).join('');
-    strip.scrollLeft = sx || strip.scrollWidth;
-
-    renderBudgetCard();
-
-    const pm = prevMonthKey(cmpMonth);
-    const now = monthExpenseByCategory(cmpMonth);
-    const prev = monthExpenseByCategory(pm);
-    const projSet = new Set(budget.projectCategories || []);
-    const cats = Array.from(new Set(Object.keys(now).concat(Object.keys(prev))))
-      .sort((a, b) => (now[b] || 0) - (now[a] || 0) || (prev[b] || 0) - (prev[a] || 0));
-    const max = Math.max(1, ...cats.flatMap(c => [now[c] || 0, prev[c] || 0]));
-
-    el('cmpTitle').textContent = `${monthNum(cmpMonth)}月 vs ${monthNum(pm)}月`;
-    el('cmpProjLegend').innerHTML = cats.some(c => projSet.has(c)) ? '<span>虛線＝專案(不計入預算)</span>' : '';
-    el('cmpList').innerHTML = cats.length === 0
-      ? '<li><div class="row"><span class="nm">這個月還沒有支出紀錄</span></div></li>'
-      : cats.map(c => {
-        const n = now[c] || 0, p = prev[c] || 0;
-        const d = p > 0 ? Math.round((n - p) / p * 100) : null;
-        const cls = d === null ? 'flat' : d > 3 ? 'up' : d < -3 ? 'down' : 'flat';
-        const txt = d === null ? '—' : (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d) + '%';
-        const isProj = projSet.has(c);
-        return `<li class="${isProj ? 'proj' : ''}">
-          <div class="row"><span class="nm">${categoryIcon('expense', c)} ${escapeHtml(c)}${isProj ? ' · 專案' : ''}</span><span class="dlt ${cls}">${txt}</span><span class="amt">${fmtNum(n)}</span></div>
-          <div class="bars">
-            <div class="bar now"><i style="width:${(n / max * 100).toFixed(1)}%"></i></div>
-            <div class="bar prev"><i style="width:${(p / max * 100).toFixed(1)}%"></i></div>
-          </div></li>`;
-      }).join('');
-
-    renderAttention();
-  }
-
-  el('cmpMonths').addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    cmpMonth = b.dataset.m;
-    renderCompareView();
-  });
-
-  // "需要留意": surfaces at most 4 items (unusual categories, pending splits, unpaid bills).
-  function renderAttention() {
-    const list = el('attentionList');
-    const items = [];
-
-    const hist = [];
-    let m = cmpMonth;
-    for (let i = 0; i < 4; i++) { m = prevMonthKey(m); hist.push(monthExpenseByCategory(m, true)); }
-    const withData = hist.filter(h => Object.keys(h).length > 0);
-    const now = monthExpenseByCategory(cmpMonth, true);
-    if (withData.length > 0) {
-      Object.keys(now).map(c => {
-        const prevVals = hist.map(h => h[c] || 0);
-        return { c, n: now[c], max: Math.max(...prevVals) };
-      }).filter(x => x.n >= 1000 && x.n >= x.max && x.n > 0)
-        .sort((a, b) => b.n - a.n).slice(0, 2)
-        .forEach(x => items.push({
-          html: `<div class="row"><span class="nm">${categoryIcon('expense', x.c)} ${escapeHtml(x.c)}創近 ${withData.length + 1} 月新高</span><span class="amt">${fmtNum(x.n)}</span></div>`
-        }));
-    }
-
-    const pend = collectLedgerItems().filter(it => it.status === 'pending');
-    if (pend.length > 0) {
-      const net = pend.reduce((s, it) => s + (it.direction === 'receivable' ? 1 : -1) * remainingOf(it), 0);
-      const byName = {};
-      pend.forEach(it => { byName[it.name] = (byName[it.name] || 0) + 1; });
-      const top = Object.entries(byName).sort((a, b) => b[1] - a[1])[0];
-      items.push({
-        go: 'splits',
-        html: `<div class="row"><span class="nm">🤝 待結分帳 ${pend.length} 筆${top ? `(${escapeHtml(top[0])}最多)` : ''}</span><span class="amt ${net < 0 ? 'up' : ''}">${net >= 0 ? '應收' : '應付'} ${fmtNum(Math.abs(net))}</span></div>`
-      });
-    }
-
-    const unpaid = billInstances.filter(i => !i.closed && i.status !== 'paid' && billRemaining(i) > 0.005);
-    if (unpaid.length > 0) {
-      const total = unpaid.reduce((s, i) => s + billRemaining(i), 0);
-      const tpl = unpaid.length === 1 ? billTemplates.find(t => t.id === unpaid[0].templateId) : null;
-      items.push({
-        go: 'bills',
-        html: `<div class="row"><span class="nm">🧾 ${tpl ? escapeHtml(tpl.name) + ' 尚未繳納' : unpaid.length + ' 筆帳單尚未繳納'}</span><span class="amt up">${fmtNum(total)}</span></div>`
-      });
-    }
-
-    list.innerHTML = '';
-    if (items.length === 0) {
-      list.innerHTML = '<li><div class="row"><span class="nm">目前沒有需要特別留意的項目 ✓</span></div></li>';
-      return;
-    }
-    items.forEach(it => {
-      const li = document.createElement('li');
-      li.innerHTML = it.html;
-      if (it.go) {
-        li.style.cursor = 'pointer';
-        li.addEventListener('click', () => {
-          if (it.go === 'splits') {
-            showLedgerTab('lt-entry');
-            el('splitOverviewBody').classList.add('open');
-            document.querySelector('[data-target="splitOverviewBody"]').classList.add('expanded');
-            el('splitSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
-          } else {
-            document.querySelector('.nav-btn[data-page="bills"]').click();
-          }
-        });
-      }
-      list.appendChild(li);
-    });
-  }
 
   // ---------- Split overview (unified ledger items: record splits + manual debts) ----------
   let splitTab = 'pending';
@@ -4193,7 +3999,6 @@
   function renderLedger() {
     renderBudgetAlertBand();
     renderSummaryRow();
-    renderRecentList();
     renderSplitsOverview();
     refreshSplitNamesList();
     refreshActiveLedgerPanel();
@@ -4984,6 +4789,7 @@
 
   // ================= REPORT (Monthly P&L) =================
   function renderReport() {
+    renderBudgetCard();
     renderChart();
     renderCategoryTrendChart();
     renderDailyChart();
@@ -5428,6 +5234,7 @@
 
   // Add a new entry to the TOP of this list every time a future update ships.
   const CHANGELOG = [
+    { date: '2026-12-27', version: 'v2.25', title: '精簡記帳頁:移除最近記錄與比較頁籤,預算進度移到損益表', desc: '記帳頁不再顯示最近記錄，比較頁籤移除(類別對比與需要留意一併拿掉)，預算進度卡移到損益表頁最上方。從查詢頁點一筆編輯，儲存、刪除或取消後會回到查詢頁並保留篩選條件。' },
     { date: '2026-12-04', version: 'v2.24', title: '月結提醒與手記標記', desc: '月結提醒:設定頁新增「月結清單」(台新、玉山、載具、中信、持股、備份，可自訂)，每月 10 日起上個月沒結完會在記帳頁提醒，15 日後轉為逾期，不可跳月。快速記帳新增的記錄自動標記「手記」，查詢頁可篩選，並可將目前查詢結果匯出成 CSV。備份格式升為 v5。' },
     { date: '2026-12-04', version: 'v2.23', title: '匯入未分類防呆與分帳對帳訊息', desc: '匯入預覽:沒有類別的列顯示為未分類，確認前必須選擇或明確記為其他，可一鍵建立 CSV 裡網站沒有的類別。分帳總覽:成員卡片新增「對帳訊息」，一鍵複製或分享待結明細。' },
     { date: '2026-10-08', version: 'v2.22', title: '修正:CSV 匯入支援 Tab 分隔檔', desc: '批次匯入原本只認逗號分隔，若檔案是 Tab 分隔(例如 Excel 另存「文字檔(Tab字元分隔)」後改成 .csv)，整列會被當成單一欄位，金額變成日期與金額數字串在一起的天文數字(如 $20,269,470)、說明變成整行文字、類別也無法對應。現在會依標題列自動判斷逗號、Tab 或分號分隔；逗號檔的行為完全不變。' },
