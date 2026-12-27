@@ -103,7 +103,20 @@
     font-variant-numeric: tabular-nums;
     background: var(--bg);
     color: var(--ink);
-    padding-bottom: 90px;
+  }
+
+  /* App shell: only .app-scroll scrolls, never the window. iOS leaves
+     position:fixed bars stranded mid-screen after the keyboard or file picker
+     closes, so the bottom nav is a normal flex row instead of a fixed bar. */
+  html, body { height: 100%; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+  .app-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
   }
 
   .container {
@@ -136,8 +149,8 @@
 
   /* ---- Bottom Nav ---- */
   .bottom-nav {
-    position: fixed;
-    left: 0; right: 0; bottom: 0;
+    position: relative;
+    flex: none;
     display: flex;
     background: var(--card-bg);
     border-top: 1px solid var(--border);
@@ -1615,6 +1628,7 @@
 </head>
 <body>
 
+<main class="app-scroll" id="appScroll">
 <div class="container">
   <header>
     <h1>📒 簡約記帳</h1>
@@ -2039,6 +2053,8 @@
     </div>
   </div>
 </div>
+
+</main>
 
 <!-- Bottom Navigation -->
 <nav class="bottom-nav">
@@ -2679,7 +2695,7 @@
     el('editBannerText').textContent = `✏️ 正在編輯:${record.date} ${record.category} ${formatMoney(record.amount)}${record.split ? '(此筆分帳資料不會被本次編輯覆蓋)' : ''}`;
     el('editBanner').style.display = 'flex';
 
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    el('appScroll').scrollTo({ top: 0, behavior: 'smooth' });
     el('amount').focus();
   }
 
@@ -3103,20 +3119,20 @@
     const navBtn = document.querySelector('.nav-btn[data-page="ledger"]');
     if (!navBtn.classList.contains('active')) navBtn.click();
     setLedgerTab(id);
-    window.scrollTo({ top: 0 });
+    el('appScroll').scrollTo({ top: 0 });
   }
 
   el('ledgerTabs').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     setLedgerTab(b.dataset.lt);
-    window.scrollTo({ top: 0 });
+    el('appScroll').scrollTo({ top: 0 });
   });
   el('sumNetWorthTile').addEventListener('click', () => showLedgerTab('lt-assets'));
   // 預算卡在損益表頁最上方,切過去就看得到
   el('budgetAlertBand').addEventListener('click', () => {
     document.querySelector('.nav-btn[data-page="report"]').click();
-    window.scrollTo({ top: 0 });
+    el('appScroll').scrollTo({ top: 0 });
   });
 
   // ---------- CSV import: opened from the prominent button ----------
@@ -5234,6 +5250,7 @@
 
   // Add a new entry to the TOP of this list every time a future update ships.
   const CHANGELOG = [
+    { date: '2026-12-27', version: 'v2.26', title: '修正:底部按鈕列跑到畫面中間', desc: '在 iPhone 上關閉鍵盤或選完 CSV 檔案後，底部按鈕列可能停在畫面中間並擋住內容。現在按鈕列固定在版面最下方，只有內容區會捲動。' },
     { date: '2026-12-27', version: 'v2.25', title: '精簡記帳頁:移除最近記錄與比較頁籤,預算進度移到損益表', desc: '記帳頁不再顯示最近記錄，比較頁籤移除(類別對比與需要留意一併拿掉)，預算進度卡移到損益表頁最上方。從查詢頁點一筆編輯，儲存、刪除或取消後會回到查詢頁並保留篩選條件。' },
     { date: '2026-12-04', version: 'v2.24', title: '月結提醒與手記標記', desc: '月結提醒:設定頁新增「月結清單」(台新、玉山、載具、中信、持股、備份，可自訂)，每月 10 日起上個月沒結完會在記帳頁提醒，15 日後轉為逾期，不可跳月。快速記帳新增的記錄自動標記「手記」，查詢頁可篩選，並可將目前查詢結果匯出成 CSV。備份格式升為 v5。' },
     { date: '2026-12-04', version: 'v2.23', title: '匯入未分類防呆與分帳對帳訊息', desc: '匯入預覽:沒有類別的列顯示為未分類，確認前必須選擇或明確記為其他，可一鍵建立 CSV 裡網站沒有的類別。分帳總覽:成員卡片新增「對帳訊息」，一鍵複製或分享待結明細。' },
@@ -7391,6 +7408,17 @@
   renderMonthClose();
   checkMonthClose();
   el('amount').focus();
+
+  // iOS may leave the window itself shifted after the keyboard closes; put it back.
+  function resetWindowShift() {
+    setTimeout(() => {
+      const a = document.activeElement;
+      if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+      if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+    }, 100);
+  }
+  document.addEventListener('focusout', resetWindowShift);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', resetWindowShift);
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
