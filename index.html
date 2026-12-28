@@ -1526,6 +1526,7 @@
   .nw-big { font-size: 29px !important; }
   .reconcile-line { margin: 12px 0 0; padding-top: 11px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-soft); }
   .reconcile-line b { color: var(--leaf-text); font-weight: 700; }
+  .reconcile-line.timing b { color: var(--ink-soft); }
   .reconcile-line.warn, .reconcile-line.warn b { color: var(--coral-text); }
   .nw-note { font-size: 12px; line-height: 1.6; color: var(--sun-ink); background: var(--sun-wash); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; }
 
@@ -5250,6 +5251,7 @@
 
   // Add a new entry to the TOP of this list every time a future update ships.
   const CHANGELOG = [
+    { date: '2026-12-28', version: 'v2.27', title: '修正:對帳誤報「可能漏記收入」', desc: '資產頁對帳時先排除投資漲跌，以及上次快照之前的消費在這段期間才補記的分帳，再和記帳結餘比較，並列出排除了多少。差額若在信用卡費的時間差範圍內，改顯示「可能是卡費時間差」，不再直接當成漏記。' },
     { date: '2026-12-27', version: 'v2.26', title: '修正:底部按鈕列跑到畫面中間', desc: '在 iPhone 上關閉鍵盤或選完 CSV 檔案後，底部按鈕列可能停在畫面中間並擋住內容。現在按鈕列固定在版面最下方，只有內容區會捲動。' },
     { date: '2026-12-27', version: 'v2.25', title: '精簡記帳頁:移除最近記錄與比較頁籤,預算進度移到損益表', desc: '記帳頁不再顯示最近記錄，比較頁籤移除(類別對比與需要留意一併拿掉)，預算進度卡移到損益表頁最上方。從查詢頁點一筆編輯，儲存、刪除或取消後會回到查詢頁並保留篩選條件。' },
     { date: '2026-12-04', version: 'v2.24', title: '月結提醒與手記標記', desc: '月結提醒:設定頁新增「月結清單」(台新、玉山、載具、中信、持股、備份，可自訂)，每月 10 日起上個月沒結完會在記帳頁提醒，15 日後轉為逾期，不可跳月。快速記帳新增的記錄自動標記「手記」，查詢頁可篩選，並可將目前查詢結果匯出成 CSV。備份格式升為 v5。' },
@@ -6676,6 +6678,21 @@
     ) / 100;
   }
 
+  // Card bills = variable-amount bills that don't create an expense record;
+  // their purchases are booked one by one on the purchase date instead.
+  function isCardBill(inst) {
+    const tpl = billTemplates.find(t => t.id === inst.templateId);
+    return !!tpl && tpl.amountType === 'variable' && !tpl.createExpenseRecord;
+  }
+
+  function computeUnpaidCardsTotal() {
+    return Math.round(
+      billInstances
+        .filter(inst => isCardBill(inst) && !inst.closed && inst.status !== 'paid')
+        .reduce((s, inst) => s + billRemaining(inst), 0) * 100
+    ) / 100;
+  }
+
   function isInvestmentPricingStale() {
     if (investments.length === 0) return false;
     if (investmentSnapshots.length === 0) return true;
@@ -6698,8 +6715,12 @@
       accounts: data.accounts,
       cashTotal: data.cashTotal,
       investmentValue: data.investmentValue,
+      // Stored so later reconciliations can tell price movement from purchases,
+      // and which card bills this snapshot already deducted (v2.27).
+      investmentCost: Math.round(investStats().totalCost * 100) / 100,
       receivable: data.receivable,
       unpaidBills: data.unpaidBills,
+      unpaidCards: Math.min(data.unpaidBills, computeUnpaidCardsTotal()),
       netWorth: data.netWorth,
       note: data.note || undefined
     };
@@ -6728,11 +6749,82 @@
   // Reconciliation tolerance: |差異| within 10% of the book balance reads as "合理".
   const RECONCILE_TOLERANCE = 0.10;
 
+  // Holdings cost at snapshot time. Snapshots saved before v2.27 don't carry
+  // it, so borrow the same month's investment snapshot when its value matches.
+  function snapshotInvestCost(s) {
+    if (typeof s.investmentCost === 'number') return s.investmentCost;
+    const inv = investmentSnapshots.find(i => i.period === s.period && Math.abs(i.totalValue - s.investmentValue) < 1);
+    return inv ? inv.totalCost : null;
+  }
+
+  // Unrealized gain/loss between two snapshots: real wealth, but never booked.
+  // Purchases only move cash into holdings, so they must stay in. If a cost is
+  // unknown the split can't be made; the whole change is treated as price.
+  function investPriceChange(prev, cur) {
+    const change = cur.investmentValue - prev.investmentValue;
+    const c0 = snapshotInvestCost(prev);
+    const c1 = snapshotInvestCost(cur);
+    return c0 === null || c1 === null ? change : change - (c1 - c0);
+  }
+
+  // Record ids start with Date.now() in base36 (see genId).
+  function recordCreatedDate(r) {
+    const t = parseInt(String(r.id || '').slice(0, 8), 36);
+    return t > 1.5e12 && t < 4e12 ? new Date(t).toISOString().slice(0, 10) : null;
+  }
+
+  // Splits entered during the window but dated before it: they raise 應收 now,
+  // while their expense falls outside the window's book balance.
+  function backfilledSplitNet(prev, cur) {
+    return records.reduce((s, r) => {
+      if (!r.split || r.date > prev.date) return s;
+      const created = recordCreatedDate(r);
+      if (!created || created <= prev.date || created > cur.date) return s;
+      if (r.split.direction === 'payable') return s - (Number(r.split.counterpartAmount) || 0);
+      return s + (r.split.participants || []).reduce((x, p) => x + (Number(p.amount) || 0), 0);
+    }, 0);
+  }
+
+  // Card bills of the snapshot's month (and the next one) still open on its date.
+  function cardOutstandingAt(s, includeNextMonth) {
+    const [y, m] = s.period.split('-').map(Number);
+    const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+    return billInstances
+      .filter(i => isCardBill(i) && (i.period === s.period || (includeNextMonth && i.period === next)))
+      .reduce((sum, i) => {
+        const paidByThen = (i.payments || []).filter(p => p.date <= s.date).reduce((x, p) => x + p.amount, 0);
+        return sum + Math.max(0, (Number(i.billedAmount) || 0) - paidByThen);
+      }, 0);
+  }
+
+  // How much card debt the snapshot already deducted via 未繳帳單.
+  function cardCountedAt(s) {
+    if (typeof s.unpaidCards === 'number') return s.unpaidCards;
+    const open = cardOutstandingAt(s, false);
+    return open <= s.unpaidBills ? open : 0;
+  }
+
+  // Card purchases are booked when made but leave the bank a month later.
+  // Returns how far that lag alone could push the gap in its direction.
+  function cardTimingRoom(prev, cur, gap) {
+    if (gap > 0) return Math.max(0, cardOutstandingAt(cur, true) - cardCountedAt(cur));
+    const paid = billInstances.filter(isCardBill).reduce((s, i) => s +
+      (i.payments || []).filter(p => p.date > prev.date && p.date <= cur.date).reduce((x, p) => x + p.amount, 0), 0);
+    return Math.max(0, paid - cardCountedAt(prev));
+  }
+
+  // status: 'ok' | 'timing' (gap fits inside the card-bill lag) | 'warn'
   function reconcileStatus(prev, cur) {
-    const { A, B, C } = computeReconciliation(prev, cur);
-    const ok = Math.abs(B) > 0 ? Math.abs(C) <= Math.abs(B) * RECONCILE_TOLERANCE : Math.abs(C) < 1;
+    const { A, B } = computeReconciliation(prev, cur);
+    const round = (n) => Math.round(n * 100) / 100;
+    const price = round(investPriceChange(prev, cur));
+    const backfill = round(backfilledSplitNet(prev, cur));
+    const adjusted = round(A - price - backfill);
+    const C = round(adjusted - B);
     const pct = Math.abs(B) > 0 ? Math.abs(C) / Math.abs(B) * 100 : null;
-    return { A, B, C, ok, pct };
+    const ok = Math.abs(B) > 0 ? Math.abs(C) <= Math.abs(B) * RECONCILE_TOLERANCE : Math.abs(C) < 1;
+    const status = ok ? 'ok' : Math.abs(C) <= cardTimingRoom(prev, cur, C) ? 'timing' : 'warn';
+    return { A, B, C, price, backfill, adjusted, pct, status };
   }
 
   function snapshotDayLabel(s) {
@@ -6791,12 +6883,21 @@
     if (!line) return;
     const snaps = latestNetWorthSnapshots();
     if (snaps.length < 2) { line.style.display = 'none'; return; }
-    const { A, B, C, ok, pct } = reconcileStatus(snaps[snaps.length - 2], snaps[snaps.length - 1]);
+    const { A, B, C, price, backfill, adjusted, pct, status } = reconcileStatus(snaps[snaps.length - 2], snaps[snaps.length - 1]);
     const signed = (n) => (n >= 0 ? '+' : '−') + fmtNum(Math.abs(n));
+    const excluded = [];
+    if (Math.abs(price) >= 1) excluded.push(`投資漲跌 ${signed(price)}`);
+    if (Math.abs(backfill) >= 1) excluded.push(`補記舊分帳 ${signed(backfill)}`);
+    const verdict = {
+      ok: '<b>✓ 合理</b>',
+      timing: '<b>可能是卡費時間差</b>',
+      warn: `<b>⚠ ${C < 0 ? '可能漏記支出' : '可能漏記收入'}</b>`
+    }[status];
     line.style.display = 'block';
-    line.classList.toggle('warn', !ok);
-    line.innerHTML = `對帳:淨資產 ${signed(A)} vs 記帳結餘 ${fmtNum(B)}，差 ${pct === null ? '—' : Math.round(pct) + '%'} ` +
-      (ok ? '<b>✓ 合理</b>' : `<b>⚠ ${C < 0 ? '可能漏記支出' : '可能漏記收入'}</b>`);
+    line.classList.toggle('warn', status === 'warn');
+    line.classList.toggle('timing', status === 'timing');
+    line.innerHTML = `對帳:實際增加 ${signed(adjusted)} vs 記帳結餘 ${signed(B)}，差 ${fmtNum(Math.abs(C))}${pct === null ? '' : `(${Math.round(pct)}%)`} ${verdict}` +
+      (excluded.length ? `<br>淨資產 ${signed(A)}，已排除${excluded.join('、')}` : '');
   }
 
   function renderAccountBalanceList() {
@@ -6840,8 +6941,8 @@
         const diff = Math.round((s.netWorth - prev.netWorth) * 100) / 100;
         const up = diff >= 0;
         diffHtml = ` <span style="color:${up ? 'var(--income)' : 'var(--expense)'}">${up ? '+' : ''}${formatMoney(diff)}</span>`;
-        const ok = reconcileStatus(prev, s).ok;
-        badgeHtml = `<span class="reconcile-badge">${ok ? '✅' : '⚠️'}</span>`;
+        const status = reconcileStatus(prev, s).status;
+        badgeHtml = `<span class="reconcile-badge">${{ ok: '✅', timing: '🕒', warn: '⚠️' }[status]}</span>`;
       }
 
       const item = document.createElement('div');
